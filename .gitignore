@@ -6,3 +6,5 @@ saida/
 estado/
 # clones dos sistemas mapeados, baixados pelo instalador ou pelo painel
 repos/
+# foto do banco gerada fora do repositório do sistema (tem o código das funções do banco)
+fotos/

@@ -9,4 +9,4 @@
 | 0.4 | Rodadas por diferença, agendadas (mudança no repositório e uma por noite para o banco) | |
 | 0.5 | Segundo sistema (Isaac ou implantação de cliente) só por configuração | |
 
-Dependência externa: a foto do banco do Trilo (`docs/banco/catalogo.json`) está num rascunho do Lovable desde 10/12, parada numa confirmação no editor. Sem ela, gatilhos, rotinas, políticas e funções do banco ficam fora e a rodada não fecha.
+A foto do banco do Trilo foi gerada em 11/12/2026, 01h24, fora do Lovable (ADR 0005), e fica em `fotos/trilo/` até o Marcelo decidir se ela vai para o repositório do Trilo. Refazer: `sistemas/trilo-banco/LEIA-ME.md`.

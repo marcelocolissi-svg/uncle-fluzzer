@@ -18,7 +18,7 @@ Um objeto que só aparece como referência no código (por exemplo uma tabela ci
 
 ## Ligações
 
-Cada ligação tem `de`, `para`, `tipo` e `prova` (arquivo e linha). Tipos do inventário mecânico: `acessa_tabela`, `chama_rpc`, `chama_servidor`, `chama_servidor_por_url`, `importa`, `usa_bucket`. A foto do banco acrescenta as ligações de gatilho para função e de função para tabela.
+Cada ligação tem `de`, `para`, `tipo` e `prova` (arquivo e linha). Tipos do inventário mecânico: `acessa_tabela`, `chama_rpc`, `chama_servidor`, `chama_servidor_por_url`, `importa`, `usa_bucket`. A foto do banco acrescenta, com a prova `catalogo:<id>`: `vigia_tabela` e `dispara_funcao` (gatilhos), `chama_funcao`, `grava_tabela`, `le_tabela` e `chama_servidor_pelo_banco` (funções do banco), `agenda_funcao` e `agenda_servidor` (rotinas do pg_cron) e `publica_tabela` (realtime). Gatilhos do próprio Supabase viram `gatilho_plataforma`.
 
 ## Ficha (a partir da 0.1)
 

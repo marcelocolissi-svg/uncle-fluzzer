@@ -21,7 +21,8 @@ def medir(pasta: Path, tipos_com_ia: list[str]) -> dict:
     for oid, o in inv["objetos"].items():
         c = por_tipo.setdefault(o["tipo"], Counter())
         if o.get("origem") == "referenciado_no_codigo":
-            c["esperando_banco"] += 1
+            # sem foto, espera a foto; com foto, é referência sem definição (aviso mecânico), e não trava a rodada
+            c["esperando_banco" if inv["banco"]["estado"] != "lido" else "sem_definicao"] += 1
         elif o["tipo"] not in tipos_com_ia:
             c["mecanica"] += 1
         elif oid in fichas:
@@ -41,6 +42,7 @@ def medir(pasta: Path, tipos_com_ia: list[str]) -> dict:
         "percentual": round(100 * feitos / obrigatorios, 1) if obrigatorios else 0.0,
         "faltam": faltam,
         "esperando_banco": esperando,
+        "sem_definicao": sum(c["sem_definicao"] for c in por_tipo.values()),
         "prova_ruim": sum(c["prova_ruim"] for c in por_tipo.values()),
         "estados": dict(estados),
         "por_tipo": {t: dict(c) for t, c in sorted(por_tipo.items())},

@@ -18,8 +18,10 @@ PORTA = int(os.environ.get("UNCLE_PORTA", "8766"))  # o Isaac usa a 8765
 # (testes, componentes de biblioteca, migrações e arquivos soltos), para não gastar onde a leitura não muda nada.
 TIPOS_COM_IA = [
     "servidor", "compartilhado", "tela", "componente", "hook", "contexto", "lib", "integracao", "config",
-    "tabela", "view", "funcao_banco", "gatilho", "politica", "rotina", "bucket", "publicacao",
+    "tabela", "view", "funcao_banco", "gatilho", "rotina", "bucket",
 ]
+# Fora da IA de propósito: gatilho_plataforma (do Supabase, não do Trilo), tipo_banco, extensao e publicacao
+# (a definição já diz tudo), e as políticas, que ficam dentro da ficha da tabela.
 
 
 @dataclass

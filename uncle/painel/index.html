@@ -179,13 +179,13 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
           <text x="66" y="84" text-anchor="middle" fill="#8B98A7" font-family="Inter" font-size="12">com ficha</text></svg>
         <div class="grade" style="flex:1">
           <div class="caixa"><div class="rot">Fichas obrigatórias</div><div class="n1" id="cob-n">0 de 0</div></div>
-          <div class="caixa"><div class="rot">Esperando a foto do banco</div><div class="n1" id="cob-esp">0</div></div>
+          <div class="caixa"><div class="rot" id="cob-esp-r">Esperando a foto do banco</div><div class="n1" id="cob-esp">0</div></div>
         </div>
       </div>
       <div class="cinza" id="cob-pq" style="font-size:13px;margin-top:12px"></div>
       <div class="tipos" id="tipos"></div>
       <div class="legenda"><span><i style="background:var(--feito)"></i>com ficha</span><span><i style="background:var(--falha)"></i>prova a conferir</span>
-        <span><i style="background:#475569"></i>sem ficha</span><span><i style="background:#334155;opacity:.6"></i>ficha mecânica</span><span><i style="background:var(--espera)"></i>esperando o banco</span></div>
+        <span><i style="background:#475569"></i>sem ficha</span><span><i style="background:#334155;opacity:.6"></i>ficha mecânica</span><span><i style="background:var(--espera)"></i>esperando o banco</span><span><i style="background:var(--pausa)"></i>citado sem definição</span></div>
     </section>
   </div>
 
@@ -246,7 +246,7 @@ const NOMES={servidor:"Funções do servidor",compartilhado:"Módulos do servido
   hook:"Hooks",contexto:"Contextos",lib:"Bibliotecas",integracao:"Integrações",config:"Configuração",teste:"Testes",migracao:"Migrações",
   config_raiz:"Arquivos da raiz",arquivo:"Outros arquivos",tabela:"Tabelas",view:"Views",funcao_banco:"Funções do banco",gatilho:"Gatilhos",
   politica:"Políticas",rotina:"Rotinas",bucket:"Buckets",tipo_banco:"Tipos do banco",publicacao:"Publicações",extensao:"Extensões",sequencia:"Sequências",
-  types:"Tipos",styles:"Estilos",frente_outro:"Frente, outros"};
+  types:"Tipos",styles:"Estilos",frente_outro:"Frente, outros",gatilho_plataforma:"Gatilhos do Supabase"};
 const ESTADOS={ligado:["Ligado","verde"],desligado:["Desligado","amarela"],quebrado:["Quebrado","vermelha"],sem_uso:["Sem uso","cinza2"],desconhecido:["Desconhecido","azul"]};
 const CLASSES={ficha:"com ficha",sem_ficha:"sem ficha",mecanica:"ficha mecânica",esperando_banco:"esperando o banco"};
 let E=null,rodadaSel="",objetos=[],ultimoOk=0,eventosVistos=0,quanto="amostra",modelo="",estimativas={};
@@ -317,20 +317,21 @@ function cobertura(R){
   if(!R){$("tipos").innerHTML="";return}
   const c=R.cobertura,pct=c.percentual;
   $("anel").style.strokeDashoffset=351.9*(1-pct/100);$("anel-t").textContent=Math.round(pct)+"%";
-  $("cob-n").textContent=`${fmt(c.com_ficha)} de ${fmt(c.obrigatorios)}`;$("cob-esp").textContent=fmt(c.esperando_banco);
+  $("cob-n").textContent=`${fmt(c.com_ficha)} de ${fmt(c.obrigatorios)}`;const comFoto=R.banco==="lido";$("cob-esp-r").textContent=comFoto?"Citados sem definição":"Esperando a foto do banco";$("cob-esp").textContent=fmt(comFoto?c.sem_definicao:c.esperando_banco);
   $("cob-fecha").className="etq "+(c.fecha?"verde":"amarela");$("cob-fecha").textContent=c.fecha?"rodada fechada":"rodada aberta";
   $("cob-pq").textContent=c.fecha?"Todo objeto obrigatório tem ficha e a foto do banco foi lida.":"Não fecha porque: "+c.por_que_nao_fecha.join("; ")+".";
-  const linhas=Object.entries(c.por_tipo).map(([t,x])=>{const tot=(x.com_ficha||0)+(x.sem_ficha||0)+(x.mecanica||0)+(x.esperando_banco||0);return[t,x,tot]}).sort((a,b)=>b[2]-a[2]);
+  const linhas=Object.entries(c.por_tipo).map(([t,x])=>{const tot=(x.com_ficha||0)+(x.sem_ficha||0)+(x.mecanica||0)+(x.esperando_banco||0)+(x.sem_definicao||0);return[t,x,tot]}).sort((a,b)=>b[2]-a[2]);
   $("tipos").innerHTML=linhas.map(([t,x,tot])=>{const w=v=>(100*(v||0)/tot)+"%",bom=(x.com_ficha||0)-(x.prova_ruim||0);
-    return `<div class="tl"><span class="nome" title="${esc(t)}">${esc(NOMES[t]||t)}</span><span class="pilha"><i style="width:${w(bom)};background:var(--feito)"></i><i style="width:${w(x.prova_ruim)};background:var(--falha)"></i><i style="width:${w(x.sem_ficha)};background:#475569"></i><i style="width:${w(x.mecanica)};background:#334155;opacity:.6"></i><i style="width:${w(x.esperando_banco)};background:var(--espera)"></i></span><span class="num">${fmt(tot)}</span></div>`}).join("");
+    return `<div class="tl"><span class="nome" title="${esc(t)}">${esc(NOMES[t]||t)}</span><span class="pilha"><i style="width:${w(bom)};background:var(--feito)"></i><i style="width:${w(x.prova_ruim)};background:var(--falha)"></i><i style="width:${w(x.sem_ficha)};background:#475569"></i><i style="width:${w(x.mecanica)};background:#334155;opacity:.6"></i><i style="width:${w(x.esperando_banco)};background:var(--espera)"></i><i style="width:${w(x.sem_definicao)};background:var(--pausa)"></i></span><span class="num">${fmt(tot)}</span></div>`}).join("");
 }
 function avisos(R){
   if(!R){$("avisos").innerHTML="";return}
   const g={};R.avisos.forEach(a=>(g[a.tipo]=g[a.tipo]||[]).push(a));
   const N={chamada_para_funcao_inexistente:"Chamada para função do servidor que não existe",import_sem_arquivo:"Import que não acha o arquivo",catalogo_do_banco_ausente:"Foto do banco ausente",
-    pasta_de_funcao_sem_index:"Pasta de função sem index.ts",modulo_compartilhado_sem_import:"Módulo do servidor que ninguém importa",referencia_sem_objeto_no_banco:"Citado no código e ausente no banco"};
+    pasta_de_funcao_sem_index:"Pasta de função sem index.ts",modulo_compartilhado_sem_import:"Módulo do servidor que ninguém importa",referencia_sem_objeto_no_banco:"Citado no código e ausente no banco",banco_chama_funcao_do_servidor_inexistente:"O banco chama função do servidor que não existe",
+    funcao_chamada_so_pelo_banco:"Função do servidor chamada só pelo banco (rotina ou pg_net)",funcao_sem_chamador_no_codigo_nem_no_banco:"Função do servidor sem chamador no código nem no banco"};
   let h=Object.entries(g).map(([t,l])=>`<div class="aviso"><b>${esc(N[t]||t)}</b> <span class="cinza">(${l.length})</span><div class="cinza" style="margin-top:4px">${l.slice(0,6).map(a=>`<code>${esc(a.alvo)}</code>`).join(" ")}${l.length>6?" …":""}</div></div>`).join("");
-  if(R.sem_chamador.length)h+=`<div class="aviso"><b>Função do servidor sem chamador no código</b> <span class="cinza">(${R.sem_chamador.length}; webhook ou rotina do banco podem chamá-las, e a foto do banco confirma)</span><div class="cinza" style="margin-top:4px">${R.sem_chamador.map(a=>`<code>${esc(a.replace("servidor.",""))}</code>`).join(" ")}</div></div>`;
+  if(R.sem_chamador.length)h+=`<div class="aviso"><b>Função do servidor sem chamador no código</b> <span class="cinza">(${R.sem_chamador.length}; sem a foto do banco, webhook ou rotina do banco ainda podem chamá-las)</span><div class="cinza" style="margin-top:4px">${R.sem_chamador.map(a=>`<code>${esc(a.replace("servidor.",""))}</code>`).join(" ")}</div></div>`;
   $("avisos").innerHTML=h||`<div class="vazio">Nenhum aviso.</div>`;
   $("av-n").textContent=fmt(Object.values(R.contagem_avisos||{}).reduce((a,b)=>a+b,0));
 }
@@ -352,7 +353,7 @@ function lista(){
   const b=$("busca").value.trim().toLowerCase(),t=$("f-tipo").value,c=$("f-classe").value;
   const l=objetos.filter(o=>(!b||o.id.toLowerCase().includes(b))&&(!t||o.tipo===t)&&(!c||(c.startsWith("e:")?o.estado===c.slice(2):c==="prova"?o.prova_ok===false:o.classe===c)))
     .sort((a,x)=>(x.entra+x.sai)-(a.entra+a.sai));
-  const citados=objetos.filter(o=>o.classe==="esperando_banco").length;$("m-cont").textContent=`${fmt(l.length)} de ${fmt(objetos.length)} objetos (${fmt(citados)} só citados no código, à espera da foto do banco)`;
+  const citados=objetos.filter(o=>o.classe==="esperando_banco").length;$("m-cont").textContent=`${fmt(l.length)} de ${fmt(objetos.length)} objetos`+(citados?` (${fmt(citados)} só citados no código, ${E.rodada&&E.rodada.banco==="lido"?"sem definição no banco":"à espera da foto do banco"})`:"");
   $("lista").innerHTML=l.slice(0,400).map(o=>{const m=o.estado||o.classe,[n,cl]=o.estado?ESTADOS[o.estado]:[CLASSES[o.classe],"cinza2"];
     return `<div class="obj" data-id="${esc(o.id)}"><span class="marcador m-${esc(m)}"></span><span class="id"><span class="fraco">${esc(o.tipo)}.</span><b>${esc(o.id.slice(o.tipo.length+1))}</b></span><span><span class="etq ${cl}">${esc(n)}</span>${o.prova_ok===false?' <span class="etq vermelha" title="prova a conferir">!</span>':""}</span><span class="n">${fmt(o.entra)}</span><span class="n">${fmt(o.sai)}</span></div>`}).join("")
     +(l.length>400?`<div class="vazio">Mostrando 400; refine a busca.</div>`:"")+(l.length?"":`<div class="vazio">Nada com esses filtros.</div>`);
@@ -365,7 +366,9 @@ async function abrir(id){
   $("g-titulo").textContent=id;
   const F=d.ficha,o=d.objeto,ruins=new Set(F?F.conferencia_mecanica.provas_ruins:[]);
   const prova=p=>`<code>${esc(p)}</code> ${ruins.has(p)?'<span class="ruim-p">prova não confere</span>':'<span class="ok-p">confere</span>'}`;
-  let h=`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Linhas</div><b>${fmt(o.linhas)}</b></div><div class="caixa"><div class="rot">Arquivos</div><b>${fmt((o.arquivos||[]).length)}</b></div></div>`;
+  const doBanco=o.origem==="catalogo_do_banco"&&!(o.arquivos||[]).length;
+  let h=doBanco?`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Origem</div><b>Foto do banco</b></div><div class="caixa"><div class="rot">${o.tipo==="tabela"?"Linhas na tabela":o.tipo==="funcao_banco"?"Roda como":o.tipo==="rotina"?"Horário":"Estado"}</div><b>${o.tipo==="tabela"?fmt(o.linhas_no_banco):o.tipo==="funcao_banco"?((o.dados||{}).security_definer?"dono (definer)":(o.dados||{}).sobrecargas?"várias versões":"quem chama"):o.tipo==="rotina"?esc((o.dados||{}).schedule||"-"):esc((o.dados&&o.dados.estado)||"-")}</b></div></div>`
+    :`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Linhas</div><b>${fmt(o.linhas)}</b></div><div class="caixa"><div class="rot">Arquivos</div><b>${fmt((o.arquivos||[]).length)}</b></div></div>`;
   if(F){const f=F.ficha,[n,cl]=ESTADOS[f.estado.valor];
     h+=`<div><h4>O que faz</h4><div>${esc(f.faz)}</div></div>
       <div><h4>Estado</h4><span class="etq ${cl}">${n}</span> ${esc(f.estado.motivo)}<div class="afirma" style="border:0">${prova(f.estado.prova)}</div></div>`;
@@ -380,7 +383,9 @@ async function abrir(id){
   if(d.avisos.length)h+=`<div><h4>Avisos mecânicos</h4>${d.avisos.map(a=>`<div class="afirma">${esc(a.tipo)}<div class="meta">${esc(a.prova||(a.provas||[]).join(", ")||a.nota||"")}</div></div>`).join("")}</div>`;
   const lig=(l,campo)=>{const g={};l.forEach(a=>{const k=a[campo]+"|"+a.tipo;(g[k]=g[k]||[]).push(a.prova)});return Object.entries(g).map(([k,p])=>{const[i,t]=k.split("|");return `<div class="lig"><span class="cinza">${esc(t)}</span><span><a data-id="${esc(i)}" class="link">${esc(i)}</a> <span class="fraco">${esc(p.slice(0,3).join(", "))}${p.length>3?" +"+(p.length-3):""}</span></span></div>`}).join("")};
   h+=`<div><h4>Chegam aqui (${fmt(d.entra.length)})</h4>${lig(d.entra,"de")||'<div class="cinza">Ninguém no código.</div>'}</div><div><h4>Saem daqui (${fmt(d.sai.length)})</h4>${lig(d.sai,"para")||'<div class="cinza">Nada.</div>'}</div>`;
-  h+=`<div><h4>Arquivos</h4>${(o.arquivos||[]).map(a=>`<div class="lig"><span class="cinza">${fmt(a.linhas)} linhas</span><code>${esc(a.caminho)}</code></div>`).join("")||'<div class="cinza">Nenhum.</div>'}</div>`;
+  if(doBanco){const dd=o.dados||{},def=dd.definicao||(dd.sobrecargas?dd.sobrecargas.map(x=>x.definicao).join("\n\n"):"")||JSON.stringify(dd,null,1);
+    h+=`<div><h4>Definição na foto do banco</h4><pre style="white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--fundo2);border-radius:10px;padding:12px;max-height:420px;overflow:auto;color:#B6C2CF">${esc(def.slice(0,20000))}${def.length>20000?"\n[…]":""}</pre></div>`}
+  else h+=`<div><h4>Arquivos</h4>${(o.arquivos||[]).map(a=>`<div class="lig"><span class="cinza">${fmt(a.linhas)} linhas</span><code>${esc(a.caminho)}</code></div>`).join("")||'<div class="cinza">Nenhum.</div>'}</div>`;
   $("g-corpo").innerHTML=h;$("gaveta").classList.add("aberta");
 }
 $("g-corpo").addEventListener("click",e=>{const a=e.target.closest("a.link");if(a&&objetos.some(o=>o.id===a.dataset.id))abrir(a.dataset.id)});

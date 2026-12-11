@@ -1,5 +1,12 @@
 # Histórico
 
+## 0.1.1, 11/12/2026
+- Lê a foto do banco do Trilo no formato do montador (tabelas, views, funções inteiras, gatilhos, rotinas, buckets, publicações), procurando primeiro no repositório do Trilo e depois em `fotos/trilo/` (ADR 0005).
+- Ligações que só o banco mostra entram no mapa com a prova `catalogo:<id>`: gatilho que vigia tabela e dispara função, função que chama função, grava e lê tabela, rotina do pg_cron que agenda função ou função do servidor, e pg_net.
+- Com a foto, `.from("x")` que é view vira view, e bucket chamado em linha quebrada vira bucket; "sem chamador" passa a olhar código e banco juntos; referência sem definição vira aviso e não trava a rodada.
+- Gaveta do painel mostra a definição do banco, as linhas de cada tabela e como cada função roda.
+- `sistemas/trilo-banco/`: as consultas, o montador e a conferência por md5 para refazer a foto.
+
 ## 0.1.0, 11/12/2026
 - Instalador (`Uncle - instalar.bat`) e ícone no Windows, como no Isaac: Python 3.12 próprio em `%LOCALAPPDATA%\UncleFluzzer`, testes na instalação e clone do Trilo fora do OneDrive.
 - Painel local na linha do Isaac (ADR 0003): rodada com os passos, cobertura por tipo, mapa navegável com a ficha e as provas de cada objeto, avisos mecânicos e acontecimentos; abre pelo ícone, sem janela de comando.
