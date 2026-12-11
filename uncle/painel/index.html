@@ -381,21 +381,35 @@ function passos(R,T,C){
     (()=>{const F=(R&&R.fluxos)||[],n=F.filter(f=>f.feito).length,ag=T&&T.nome.startsWith("rastreador");return["Rastreador",ag?"agora":F.length&&n>=F.length?"feito":n?"agora":"",n?`${n} de ${F.length} fluxos rastreados`:"segue os fluxos de ponta a ponta"]})()];
   $("passos").innerHTML=L.map(([n,s,sub])=>`<div class="passo ${s}"><div class="topo-p"><span class="bola ${s==="feito"?"ok":s==="agora"?"rodando":""}"></span>${n}</div><div class="sub">${esc(sub)}</div></div>`).join("");
 }
-function cartografo(C,T){
-  const el=$("cart");
+function passeAtivo(R,T){
+  if(!R)return[null,"cartografo"];
+  const nome=T?T.nome:"";
+  if(nome.startsWith("auditor"))return[R.auditor,"auditor"];
+  if(nome.startsWith("rastreador"))return[R.rastreador,"rastreador"];
+  if(nome.startsWith("cartógrafo"))return[R.cartografo,"cartografo"];
+  const l=[[R.cartografo,"cartografo"],[R.auditor,"auditor"],[R.rastreador,"rastreador"]].filter(x=>x[0]);
+  l.sort((a,b)=>String(b[0].inicio).localeCompare(String(a[0].inicio)));
+  return l[0]||[null,"cartografo"];
+}
+function cartografo(C0,T){
+  const el=$("cart"),[C,qual]=passeAtivo(E.rodada,T),rotulo={cartografo:"Cartógrafo",auditor:"Auditor",rastreador:"Rastreador"}[qual];
+  const unid={cartografo:"fichas",auditor:"fichas auditadas",rastreador:"fluxos"}[qual];
   if(!C){el.innerHTML=`<div class="cinza" style="font-size:13px">O cartógrafo ainda não rodou nesta rodada. Comece por uma amostra de 12 objetos para conferir a qualidade das fichas antes de rodar tudo.</div>`;return}
-  const pct=C.total?Math.round(100*(C.feitos+C.falhas)/C.total):0,nome=(E.modelos[C.modelo]||C.modelo);
+  let pct=C.total?Math.round(100*(C.feitos+C.falhas)/C.total):0;const nome=(E.modelos[C.modelo]||C.modelo);
+  if(qual==="rastreador"&&C.passo_atual&&C.total)pct=Math.round(100*(C.feitos+C.falhas+Math.min(C.passo_atual/25,0.95))/C.total);
   const lote=C.modo==="lote"?`<div class="caixa"><div class="rot">Lote na Anthropic</div><div class="n1" style="font-size:18px">${esc(C.lote_situacao||"enviando")}</div></div>`:"";
-  el.innerHTML=`<div class="cab" style="margin-bottom:6px"><span class="rot">Cartógrafo · ${esc(nome)} · ${C.modo==="lote"?"lote, metade do preço":"direto"}</span><span class="esp"></span>
+  el.innerHTML=`<div class="cab" style="margin-bottom:6px"><span class="rot">${rotulo} · ${esc(nome)} · ${qual==="rastreador"?"com ferramentas":C.modo==="lote"?"lote, metade do preço":"direto"}</span><span class="esp"></span>
     <span class="etq ${C.situacao==="concluido"?"verde":C.situacao==="rodando"?"amarela":"cinza2"}">${esc(C.situacao)}</span></div>
-    <div class="titulo"><span>${fmt(C.feitos)}</span> de ${fmt(C.total)} fichas</div>
+    <div class="titulo"><span>${fmt(C.feitos)}</span> de ${fmt(C.total)} ${unid}</div>
     <div class="barra"><i style="width:${pct}%"></i></div>
     <div class="grade g4">
       <div class="caixa"><div class="rot">Custo real</div><div class="n1">${usd(C.custo_usd)}</div><div class="cinza" style="font-size:12px">teto ${usd(C.teto_usd)}</div></div>
       <div class="caixa"><div class="rot">Tokens</div><div class="n1">${fmt(Math.round((C.tokens_entrada+C.tokens_saida)/1000))} mil</div><div class="cinza" style="font-size:12px">${fmt(C.tokens_entrada)} lidos, ${fmt(C.tokens_saida)} escritos</div></div>
-      <div class="caixa"><div class="rot">Prova a conferir</div><div class="n1">${fmt(C.com_prova_ruim)}</div><div class="cinza" style="font-size:12px">falhas: ${fmt(C.falhas)}</div></div>
+      ${qual==="rastreador"?`<div class="caixa"><div class="rot">Passo do fluxo</div><div class="n1">${C.passo_atual?fmt(C.passo_atual):"-"}</div><div class="cinza" style="font-size:12px">${C.passo_atual?"de até "+fmt(C.passo_max||40):"falhas: "+fmt(C.falhas)}</div></div>`
+        :`<div class="caixa"><div class="rot">Prova a conferir</div><div class="n1">${fmt(C.com_prova_ruim)}</div><div class="cinza" style="font-size:12px">falhas: ${fmt(C.falhas)}</div></div>`}
       ${lote||`<div class="caixa"><div class="rot">Começou</div><div class="n1" style="font-size:18px">${new Date(C.inicio).toLocaleTimeString("pt-BR",{timeStyle:"short"})}</div></div>`}
-    </div>${T&&T.atual?`<div class="atual">Lendo agora: <b style="color:var(--agora)">${esc(T.atual)}</b></div>`:""}`;
+    </div>${C.fluxo_atual?`<div class="atual">Rastreando agora: <b style="color:var(--agora)">${esc(C.fluxo_atual)}</b>${C.tokens_cache_lidos?` <span class="cinza">(${fmt(Math.round(C.tokens_cache_lidos/1000))} mil tokens lidos do cache, a 10% do preço)</span>`:""}</div>`
+      :T&&T.atual?`<div class="atual">Lendo agora: <b style="color:var(--agora)">${esc(T.atual)}</b></div>`:""}`;
 }
 function cobertura(R){
   if(!R){$("tipos").innerHTML="";return}

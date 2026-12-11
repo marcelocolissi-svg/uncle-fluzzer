@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.2.1, 11/12/2026
+- Painel: o cartão da rodada mostra a passada que está rodando (cartógrafo, auditor ou rastreador), e não só o cartógrafo; sem tarefa, mostra a última. No rastreador, mostra o fluxo e o passo atuais e os tokens lidos do cache. Achado pelo Marcelo na primeira rodada do rastreador.
+- O rastreador grava o custo e os tokens a cada passo, e não só no fim de cada fluxo.
+
 ## 0.2.0, 11/12/2026
 - **Auditor** (segunda passada, `uncle/auditor.py`): confere cada ficha item por item contra o mesmo contexto do cartógrafo, com veredito (confirmado, corrigido, sem prova, falso) e prova por item, o estado certo e o que faltou. Direto ou em lote, com estimativa e teto. Auditoria vale só para a ficha que leu (sha) e é herdada com ela entre rodadas (ADR 0006).
 - **Rastreador** (terceira passada, `uncle/rastreador.py`): segue fluxos de negócio de ponta a ponta com ferramentas próprias (ler arquivo, buscar, ficha, ligações, definição do banco) e entrega caminho, pontos de falha e onde as fichas erraram. Cache de prompt, limite de passos e teto. Seis fluxos do Trilo em `sistemas/trilo.toml`: resposta, lead novo, funil, mensagem programada, follow-up e passagem para humano.

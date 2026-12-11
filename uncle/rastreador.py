@@ -198,6 +198,7 @@ class Rastreador:
                 self.estado["falhas"] += 1
                 self.eventos("falha", f"rastreador, fluxo {f['id']}: {str(e)[:200]}")
             self._gravar_estado()
+        self.estado.pop("fluxo_atual", None); self.estado.pop("passo_atual", None)
         self.estado["situacao"] = "parado" if self.parar.is_set() else "concluido"
         self.estado["fim"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         self._gravar_estado()
@@ -208,6 +209,8 @@ class Rastreador:
             self.estado["custo_usd"] = round(self.estado["custo_usd"] + c, 4)
             self.estado["tokens_entrada"] += uso.get("input_tokens", 0) + (uso.get("cache_read_input_tokens") or 0) + (uso.get("cache_creation_input_tokens") or 0)
             self.estado["tokens_saida"] += uso.get("output_tokens", 0)
+            self.estado["tokens_cache_lidos"] = self.estado.get("tokens_cache_lidos", 0) + (uso.get("cache_read_input_tokens") or 0)
+            self._gravar_estado()
         return c
 
     def _um(self, fluxo: dict, modelo: str, teto_usd: float, ao_passo) -> None:
@@ -224,6 +227,8 @@ class Rastreador:
                 self.eventos("aviso", f"teto de US$ {teto_usd:.2f} alcançado; o rastreador parou no fluxo {fluxo['id']}")
                 raise RuntimeError("teto alcançado")
             passos += 1
+            with self.trava:
+                self.estado.update(fluxo_atual=fluxo["titulo"], passo_atual=passos, passo_max=MAX_PASSOS)
             if ao_passo:
                 ao_passo(f"{fluxo['id']}, passo {passos}")
             params = {"model": modelo, "max_tokens": MAX_SAIDA, "system": sistema, "tools": FERRAMENTAS,
