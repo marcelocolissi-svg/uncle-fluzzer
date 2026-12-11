@@ -12,6 +12,7 @@ como incompleto."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from ..config import RAIZ, Sistema
@@ -100,9 +101,10 @@ def ler(sistema: Sistema) -> dict:
     for r in rotinas.get("rotinas", []):
         oid = novo("rotina", r["jobname"], {**r, "fonte": rotinas.get("fonte")})
         chama = r.get("chama", "")
-        if chama.startswith("edge function "):
-            liga(oid, f"servidor.{chama.split()[-1]}", "agenda_servidor")
-        elif chama.startswith("public.") and "(" in chama:
+        m = re.search(r"edge function \(?(?:provavelmente )?([A-Za-z0-9_-]+)", chama)
+        if m:
+            liga(oid, f"servidor.{m.group(1)}", "agenda_servidor")
+        if chama.startswith("public.") and "(" in chama:
             liga(oid, f"funcao_banco.{_sem_public(chama.split('(')[0])}", "agenda_funcao")
 
     return {

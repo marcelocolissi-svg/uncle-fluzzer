@@ -53,7 +53,7 @@ def montar(sistema: Sistema) -> dict:
                 avisos.append({"tipo": "referencia_sem_objeto_no_banco", "alvo": oid, "provas": provas,
                                "nota": "citado no código e ausente dos schemas da aplicação na foto (pode ser de vault, auth ou storage)"})
         # Com a foto, "sem chamador" passa a valer para código e banco juntos: rotina do pg_cron e pg_net também chamam.
-        chamados = {a["para"] for a in arestas if a["tipo"] in ("chama_servidor", "chama_servidor_por_url", "agenda_servidor", "chama_servidor_pelo_banco")}
+        chamados = {a["para"] for a in arestas if a["tipo"] in ("chama_servidor", "chama_servidor_por_url", "cita_nome_da_funcao", "agenda_servidor", "chama_servidor_pelo_banco")}
         for av in avisos:
             if av["tipo"] == "funcao_sem_chamador_no_codigo":
                 av["tipo"] = "funcao_sem_chamador_no_codigo_nem_no_banco" if av["alvo"] not in chamados else "funcao_chamada_so_pelo_banco"

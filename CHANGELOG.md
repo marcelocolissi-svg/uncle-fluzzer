@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.1.4, 11/12/2026
+- Chamadas de função do servidor que o inventário perdia: `invoke` com tipo genérico (`invoke<Resposta>("x")`) e com quebra de linha entre `functions` e `.invoke`; nome da função escrito como texto fora de teste e de comentário (wrapper como `chamarFunction("x")`, escolha num `?:`, endereço montado) entra como `cita_nome_da_funcao`. No Trilo, 11 das 17 funções "sem chamador" eram chamadas pela tela.
+- Rotina do pg_cron cujo destino a foto traz como "provavelmente x" liga à função x (conferido em `cron_dispatchers` em 11/12).
+- Resultado no Trilo: sobram 6 funções sem chamador nenhum (os disparadores de compromissos, automações, notificações, NPS, sequências e campanhas de voz) e 2 chamadas só pelo banco (follow-up e mensagens programadas).
+
 ## 0.1.3, 11/12/2026
 - Correção grave no inventário: as buscas eram feitas linha por linha, e todo import ou chamada quebrado em várias linhas ficava de fora. No Trilo faltavam 254 ligações (252 imports); 213 das 851 fichas da rodada de 11/12 foram escritas sem elas, e 21 saíram com o estado errado ("sem uso" ou "desconhecido" para peças em uso). Agora a busca é no texto inteiro e a prova aponta a linha do nome. Teste novo trava o caso.
 - Herança de fichas: depois de cada inventário, o Uncle copia da rodada anterior as fichas cujo contexto não mudou (`uncle/heranca.py`, `python -m uncle herdar trilo`); só o que mudou volta para o cartógrafo. Cada ficha nova guarda o sha do contexto.

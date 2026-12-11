@@ -27,7 +27,10 @@ def main() -> None:
         (r / "supabase/functions/multi/index.ts").write_text(
             'import {\n  a,\n  b,\n} from "../_shared/varios.ts";\n'
             'await supabase.functions.invoke(\n  "ola",\n  { body: {} },\n);\n'
-            'await supabase.storage\n  .from("fotos").list();\n')
+            'await supabase.storage\n  .from("fotos").list();\n'
+            'await supabase\n  .functions\n  .invoke<Resp>("ola", {});\n'
+            'const fn = x ? "ola" : "outra";\n'
+            'const src = `${base}/multi?form=1`;\n')
         (r / "supabase/config.toml").write_text('[functions.ola]\nverify_jwt = false\n')
         s = config.Sistema(nome="t", titulo="T", repositorio=r, saida=r / "saida")
         inv = inventario.montar(s)
@@ -40,7 +43,13 @@ def main() -> None:
         assert ("servidor.multi", "compartilhado.varios.ts", "importa") in tipos
         assert provas[("servidor.multi", "compartilhado.varios.ts")] == "supabase/functions/multi/index.ts:4"
         assert ("servidor.multi", "servidor.ola", "chama_servidor") in tipos
-        assert provas[("servidor.multi", "servidor.ola")] == "supabase/functions/multi/index.ts:6"
+        assert {"supabase/functions/multi/index.ts:6", "supabase/functions/multi/index.ts:13"} <= {
+            a["prova"] for a in inv["arestas"] if a["de"] == "servidor.multi" and a["para"] == "servidor.ola"}
+        # invoke com tipo genérico e quebrado em linhas (a prova é a do primeiro invoke achado, linha 6)
+        assert sum(1 for a in inv["arestas"] if a["de"] == "servidor.multi" and a["para"] == "servidor.ola" and a["tipo"] == "chama_servidor") == 2
+        # nome citado como texto: conta como chamador; a própria função não se cita
+        assert ("tela.pages/Inicio.tsx", "servidor.ola", "chama_servidor") in tipos
+        assert ("servidor.multi", "servidor.multi", "cita_nome_da_funcao") not in tipos
         assert ("servidor.multi", "bucket.fotos", "usa_bucket") in tipos and ("servidor.multi", "tabela.fotos", "acessa_tabela") not in tipos
         assert ("servidor.ola", "tabela.contacts", "acessa_tabela") in tipos
         assert ("servidor.ola", "funcao_banco.mover_negocio", "chama_rpc") in tipos
