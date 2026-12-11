@@ -96,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
     es.add_argument("--amostra", type=int)
     co = sub.add_parser("cobertura", help="cobertura da última rodada")
     co.add_argument("sistema")
+    he = sub.add_parser("herdar", help="copia para a última rodada as fichas da anterior cujo contexto não mudou")
+    he.add_argument("sistema")
     a = p.parse_args(argv)
     if a.comando in (None, "app"):
         app()
@@ -122,6 +124,19 @@ def main(argv: list[str] | None = None) -> int:
         pasta = inventario.gravar(dados, s)
         print(f"{sum(dados['contagem'].values())} objetos, {len(dados['arestas'])} ligações, "
               f"{len(dados['avisos'])} avisos; saída em {pasta}")
+    elif a.comando == "herdar":
+        from . import heranca
+        from .servidor import Estado, repo_da_rodada
+        est = Estado(a.sistema)
+        s = config.carregar(a.sistema)
+        nova = est.rodada()
+        antiga = heranca.rodada_com_fichas_anterior(nova) if nova else None
+        if not antiga:
+            print("não há rodada anterior com fichas")
+            return 1
+        dados = json.loads((nova / "inventario.json").read_text(encoding="utf-8"))
+        h = heranca.herdar(nova, antiga, repo_da_rodada(dados, s), f"{s.titulo}. {s.descricao}", s.tipos_com_ia)
+        print(json.dumps({**h, "mudaram": len(h["mudaram"])}, ensure_ascii=False))
     elif a.comando in ("estimar", "cobertura"):
         from .servidor import Estado
         est = Estado(a.sistema)

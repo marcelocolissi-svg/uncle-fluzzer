@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.1.3, 11/12/2026
+- Correção grave no inventário: as buscas eram feitas linha por linha, e todo import ou chamada quebrado em várias linhas ficava de fora. No Trilo faltavam 254 ligações (252 imports); 213 das 851 fichas da rodada de 11/12 foram escritas sem elas, e 21 saíram com o estado errado ("sem uso" ou "desconhecido" para peças em uso). Agora a busca é no texto inteiro e a prova aponta a linha do nome. Teste novo trava o caso.
+- Herança de fichas: depois de cada inventário, o Uncle copia da rodada anterior as fichas cujo contexto não mudou (`uncle/heranca.py`, `python -m uncle herdar trilo`); só o que mudou volta para o cartógrafo. Cada ficha nova guarda o sha do contexto.
+- O contexto lista as provas em ordem estável, para não mudar só pela ordem de leitura.
+
 ## 0.1.2, 11/12/2026
 - Primeira amostra real (12 objetos, Sonnet 5.5): 8 fichas com todas as 128 provas conferindo e 4 cortadas no limite de 4.000 tokens de saída. O limite subiu para 16.000 e o pedido pede listas enxutas.
 - Resposta cortada agora entra no custo: a primeira amostra mostrou US$ 0,30 sem contar as 4 cortadas.

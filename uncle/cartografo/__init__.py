@@ -89,8 +89,12 @@ def _agrupar(arestas: list[dict], campo: str) -> list[str]:
     g: dict[tuple[str, str], list[str]] = defaultdict(list)
     for a in arestas:
         g[(a[campo], a["tipo"])].append(a["prova"])
+    def chave(p: str):
+        arq, _, ln = p.rpartition(":")
+        return (arq, int(ln.split("-")[0])) if ln.split("-")[0].isdigit() else (p, 0)
     linhas = []
     for (alvo, tipo), provas in sorted(g.items()):
+        provas = sorted(set(provas), key=chave)  # ordem estável: o contexto não depende da ordem de leitura
         extra = f" (+{len(provas) - 4})" if len(provas) > 4 else ""
         linhas.append(f"- {tipo} {alvo}: {', '.join(provas[:4])}{extra}")
     return linhas
@@ -283,6 +287,7 @@ class Cartografo:
     def _guardar_ficha(self, oid: str, ficha: dict, uso: dict, modelo: str, lote: bool, cache: dict) -> dict:
         conf = conferir(ficha, self.inv, self.repo, cache)
         registro = {"id": oid, "modelo": modelo, "lote": lote,
+                    "contexto_sha": hashlib.sha1(contexto(oid, self.inv, self.repo, self.sistema_txt).encode("utf-8")).hexdigest()[:16],
                     "escrita_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "uso": uso, "conferencia_mecanica": conf, "ficha": ficha}
         (self.dir_fichas / f"{chave_objeto(oid)}.json").write_text(json.dumps(registro, ensure_ascii=False, indent=1), encoding="utf-8")

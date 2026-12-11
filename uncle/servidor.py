@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import VERSAO, anthropic_api, cobertura, config, inventario, precos
+from . import VERSAO, anthropic_api, cobertura, config, heranca, inventario, precos
 from .cartografo import Cartografo, alvos_com_ia, chave_objeto, estimar, precisa_ia
 
 
@@ -128,6 +128,12 @@ class Estado:
         pasta = inventario.gravar(dados, s)
         self.evento("feita", f"inventário {pasta.name}: {sum(dados['contagem'].values())} objetos, "
                              f"{len(dados['arestas'])} ligações, {len(dados['avisos'])} avisos, commit {(dados['commit'] or '?')[:8]}")
+        antiga = heranca.rodada_com_fichas_anterior(pasta)
+        if antiga:
+            self.tarefa["detalhe"] = "herdando as fichas que não mudaram"
+            h = heranca.herdar(pasta, antiga, repo_da_rodada(dados, s), f"{s.titulo}. {s.descricao}", s.tipos_com_ia)
+            self.evento("feita", f"{h['herdadas']} fichas herdadas da rodada {antiga.name} (contexto idêntico); "
+                                 f"{len(h['mudaram'])} mudaram e precisam do cartógrafo")
 
     def t_cartografo(self, pasta: Path, ids: list[str], modelo: str, modo: str, teto: float) -> None:
         s = config.carregar(self.sistema)

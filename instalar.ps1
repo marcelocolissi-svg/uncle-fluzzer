@@ -49,6 +49,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'O teste do cartografo falhou.' }
     & $python -X utf8 (Join-Path $PSScriptRoot 'testes\teste_banco.py')
     if ($LASTEXITCODE -ne 0) { throw 'O teste da foto do banco falhou.' }
+    & $python -X utf8 (Join-Path $PSScriptRoot 'testes\teste_heranca.py')
+    if ($LASTEXITCODE -ne 0) { throw 'O teste da heranca falhou.' }
 
     $git = Get-Command git -ErrorAction SilentlyContinue
     $clone = Join-Path $dados 'repos\trilo'

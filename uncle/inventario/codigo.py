@@ -157,30 +157,42 @@ def inventariar(sistema: Sistema) -> dict:
         if o["tipo"] == "servidor":
             o["verify_jwt"] = jwt.get(o["nome"])  # None = padrão da plataforma
 
-        for i, l in enumerate(texto.splitlines(), start=1):
-            prova = f"{rel}:{i}"
-            for m in RE_STORAGE.finditer(l):
-                arestas.append({"de": oid, "para": f"bucket.{m.group(1)}", "tipo": "usa_bucket", "prova": prova})
-            sem_storage = RE_STORAGE.sub("", l)
-            for m in RE_TABELA.finditer(sem_storage):
-                arestas.append({"de": oid, "para": f"tabela.{m.group(1)}", "tipo": "acessa_tabela", "prova": prova})
-            for m in RE_RPC.finditer(l):
-                arestas.append({"de": oid, "para": f"funcao_banco.{m.group(1)}", "tipo": "chama_rpc", "prova": prova})
-            for m in RE_INVOKE.finditer(l):
-                arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor", "prova": prova})
-            for m in RE_URL_FUNCAO.finditer(l):
-                arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor_por_url", "prova": prova})
-            for m in RE_IMPORT.finditer(l):
-                alvo = m.group(1) or m.group(2)
-                r = _resolver_import(rel, alvo, rels, frente, repo)
-                if r is None:
-                    continue
-                if r.startswith("?"):
-                    avisos.append({"tipo": "import_sem_arquivo", "de": oid, "alvo": r[1:], "prova": prova})
-                    continue
-                destino = objeto_de_arquivo(r)
-                if destino != oid:
-                    arestas.append({"de": oid, "para": destino, "tipo": "importa", "prova": prova})
+        # Busca no texto inteiro, e não linha a linha: import e chamada quebrados em várias linhas
+        # (import {\n a,\n b\n} from "x") ficavam de fora. A prova é a linha onde o nome do alvo aparece.
+        inicios = [0]
+        for m in re.finditer("\n", texto):
+            inicios.append(m.end())
+
+        def prova_em(pos: int) -> str:
+            import bisect
+            return f"{rel}:{bisect.bisect_right(inicios, pos)}"
+
+        faixas_storage = []
+        for m in RE_STORAGE.finditer(texto):
+            faixas_storage.append((m.start(), m.end()))
+            arestas.append({"de": oid, "para": f"bucket.{m.group(1)}", "tipo": "usa_bucket", "prova": prova_em(m.start(1))})
+        for m in RE_TABELA.finditer(texto):
+            if any(i <= m.start() < f for i, f in faixas_storage):
+                continue
+            arestas.append({"de": oid, "para": f"tabela.{m.group(1)}", "tipo": "acessa_tabela", "prova": prova_em(m.start(1))})
+        for m in RE_RPC.finditer(texto):
+            arestas.append({"de": oid, "para": f"funcao_banco.{m.group(1)}", "tipo": "chama_rpc", "prova": prova_em(m.start(1))})
+        for m in RE_INVOKE.finditer(texto):
+            arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor", "prova": prova_em(m.start(1))})
+        for m in RE_URL_FUNCAO.finditer(texto):
+            arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor_por_url", "prova": prova_em(m.start(1))})
+        for m in RE_IMPORT.finditer(texto):
+            alvo = m.group(1) or m.group(2)
+            prova = prova_em(m.start(1) if m.group(1) else m.start(2))
+            r = _resolver_import(rel, alvo, rels, frente, repo)
+            if r is None:
+                continue
+            if r.startswith("?"):
+                avisos.append({"tipo": "import_sem_arquivo", "de": oid, "alvo": r[1:], "prova": prova})
+                continue
+            destino = objeto_de_arquivo(r)
+            if destino != oid:
+                arestas.append({"de": oid, "para": destino, "tipo": "importa", "prova": prova})
 
     # Objetos que só aparecem como destino (tabelas, rpc, buckets) entram como referenciados.
     for a in arestas:

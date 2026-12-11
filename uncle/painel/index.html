@@ -311,6 +311,7 @@ function proximo(R,T,C){
   else if(!E.chave_api)t="Falta a variável <b>ANTHROPIC_API_KEY</b> no Windows. O inventário funciona sem ela; o cartógrafo não.";
   else if(!R){t="Ainda não há rodada. Clique em <b>Atualizar e inventariar</b>: baixa o Trilo e monta o mapa, sem IA e sem custo.";acao=["Atualizar e inventariar","b-inv"]}
   else if(R.clone_andou){t="O Trilo mudou desde esta rodada. Clique em <b>Atualizar e inventariar</b> antes do cartógrafo.";acao=["Atualizar e inventariar","b-inv"]}
+  else if(!C&&R.cobertura.com_ficha>0&&R.cobertura.com_ficha<R.cobertura.obrigatorios){t=`${fmt(R.cobertura.com_ficha)} fichas herdadas da rodada anterior; faltam <b>${fmt(R.cobertura.obrigatorios-R.cobertura.com_ficha)}</b>, as peças que mudaram. Rode o cartógrafo para elas (Tudo em lote sai pela metade do preço).`;acao=["Rodar o cartógrafo","b-cart"]}
   else if(!C){t="Mapa pronto, sem fichas ainda. Rode a <b>amostra de 12</b> no cartógrafo para conferir a qualidade antes de rodar tudo (cerca de US$ 0,60).";acao=["Rodar o cartógrafo","b-cart"]}
   else if(C.situacao==="rodando"&&C.modo==="lote"){rot="Esperando";t=`O lote está na Anthropic (${esc(C.lote_situacao||"enviado")}). Pode fechar e desligar; ao abrir de novo, o Uncle recolhe as fichas.`}
   else if(C.falhas>0){t=`A última leva teve <b>${fmt(C.falhas)} falha${C.falhas>1?"s":""}</b> (veja em Acontecimentos). Rodar o cartógrafo de novo refaz só o que ficou sem ficha.`;acao=["Rodar de novo","b-cart"]}
