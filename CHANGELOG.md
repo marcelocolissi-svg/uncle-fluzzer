@@ -1,5 +1,12 @@
 # Histórico
 
+## 0.2.0, 11/12/2026
+- **Auditor** (segunda passada, `uncle/auditor.py`): confere cada ficha item por item contra o mesmo contexto do cartógrafo, com veredito (confirmado, corrigido, sem prova, falso) e prova por item, o estado certo e o que faltou. Direto ou em lote, com estimativa e teto. Auditoria vale só para a ficha que leu (sha) e é herdada com ela entre rodadas (ADR 0006).
+- **Rastreador** (terceira passada, `uncle/rastreador.py`): segue fluxos de negócio de ponta a ponta com ferramentas próprias (ler arquivo, buscar, ficha, ligações, definição do banco) e entrega caminho, pontos de falha e onde as fichas erraram. Cache de prompt, limite de passos e teto. Seis fluxos do Trilo em `sistemas/trilo.toml`: resposta, lead novo, funil, mensagem programada, follow-up e passagem para humano.
+- Custo conta o cache de prompt (`precos.custo_uso`).
+- Painel: botões Rodar o auditor e Rastrear fluxos, cartão de divergências (estado errado e falsos primeiro), cartão de fluxos com o relatório na gaveta, veredito do auditor ao lado de cada item da ficha, filtro "com divergência" no mapa e passos da rodada com as três passadas.
+- O cartógrafo virou molde das passadas por objeto (nome, pasta, arquivo de estado, pedido e gravação trocáveis).
+
 ## 0.1.4, 11/12/2026
 - Chamadas de função do servidor que o inventário perdia: `invoke` com tipo genérico (`invoke<Resposta>("x")`) e com quebra de linha entre `functions` e `.invoke`; nome da função escrito como texto fora de teste e de comentário (wrapper como `chamarFunction("x")`, escolha num `?:`, endereço montado) entra como `cita_nome_da_funcao`. No Trilo, 11 das 17 funções "sem chamador" eram chamadas pela tela.
 - Rotina do pg_cron cujo destino a foto traz como "provavelmente x" liga à função x (conferido em `cron_dispatchers` em 11/12).

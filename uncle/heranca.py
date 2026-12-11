@@ -11,6 +11,7 @@ import json
 import shutil
 from pathlib import Path
 
+from .auditor import sha_ficha
 from .cartografo import alvos_com_ia, chave_objeto, contexto, indexar
 
 
@@ -29,7 +30,7 @@ def herdar(pasta_nova: Path, pasta_antiga: Path, repo: Path, sistema_txt: str, t
     antiga = json.loads((pasta_antiga / "inventario.json").read_text(encoding="utf-8"))
     ind_n, ind_a = indexar(nova), indexar(antiga)
     (pasta_nova / "fichas").mkdir(exist_ok=True)
-    herdadas, mudaram, sem_ficha = [], [], []
+    herdadas, mudaram, sem_ficha, auditorias = [], [], [], []
     for oid in alvos_com_ia(nova, tipos):
         origem = pasta_antiga / "fichas" / f"{chave_objeto(oid)}.json"
         destino = pasta_nova / "fichas" / origem.name
@@ -51,7 +52,17 @@ def herdar(pasta_nova: Path, pasta_antiga: Path, repo: Path, sistema_txt: str, t
         r["herdada_de"] = r.get("herdada_de") or pasta_antiga.name
         destino.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
         herdadas.append(oid)
-    resumo = {"de": pasta_antiga.name, "herdadas": len(herdadas), "mudaram": mudaram, "sem_ficha_antes": len(sem_ficha)}
+        # a auditoria vale enquanto a ficha for a mesma (o auditor leu o mesmo contexto e a mesma ficha)
+        aud = pasta_antiga / "auditorias" / origem.name
+        if aud.exists():
+            a = json.loads(aud.read_text(encoding="utf-8"))
+            if a.get("ficha_sha") == sha_ficha(r["ficha"]):
+                (pasta_nova / "auditorias").mkdir(exist_ok=True)
+                a["herdada_de"] = a.get("herdada_de") or pasta_antiga.name
+                (pasta_nova / "auditorias" / origem.name).write_text(json.dumps(a, ensure_ascii=False, indent=1), encoding="utf-8")
+                auditorias.append(oid)
+    resumo = {"de": pasta_antiga.name, "herdadas": len(herdadas), "auditorias_herdadas": len(auditorias),
+              "mudaram": mudaram, "sem_ficha_antes": len(sem_ficha)}
     (pasta_nova / "heranca.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=1), encoding="utf-8")
     return resumo
 

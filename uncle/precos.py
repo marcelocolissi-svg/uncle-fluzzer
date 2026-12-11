@@ -13,7 +13,18 @@ PADRAO = "claude-sonnet-5-5"
 DESCONTO_LOTE = 0.5
 
 
-def custo(modelo: str, entrada: int, saida: int, lote: bool) -> float:
+CACHE_ESCRITA = 1.25  # gravar no cache de prompt custa 25% a mais que a entrada normal
+CACHE_LEITURA = 0.10  # ler do cache custa 10% da entrada normal
+
+
+def custo(modelo: str, entrada: int, saida: int, lote: bool, cache_escrita: int = 0, cache_leitura: int = 0) -> float:
     p = MODELOS[modelo]
-    v = (entrada * p["entrada"] + saida * p["saida"]) / 1_000_000
+    v = (entrada * p["entrada"] + saida * p["saida"]
+         + cache_escrita * p["entrada"] * CACHE_ESCRITA + cache_leitura * p["entrada"] * CACHE_LEITURA) / 1_000_000
     return v * (DESCONTO_LOTE if lote else 1.0)
+
+
+def custo_uso(modelo: str, uso: dict, lote: bool) -> float:
+    """Custo de uma resposta da API a partir do campo usage, contando o cache de prompt."""
+    return custo(modelo, uso.get("input_tokens", 0), uso.get("output_tokens", 0), lote,
+                 uso.get("cache_creation_input_tokens", 0) or 0, uso.get("cache_read_input_tokens", 0) or 0)

@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import VERSAO, anthropic_api, cobertura, config, heranca, inventario, precos
+from . import VERSAO, anthropic_api, auditor, cobertura, config, heranca, inventario, precos, rastreador
 from .cartografo import Cartografo, alvos_com_ia, chave_objeto, estimar, precisa_ia
 
 
@@ -38,6 +38,8 @@ class Estado:
         self.tarefa: dict | None = None
         self.eventos: deque = deque(maxlen=300)
         self.cartografo: Cartografo | None = None
+        self.auditor: auditor.Auditor | None = None
+        self.rastreador: rastreador.Rastreador | None = None
         self.desligar = None
         self._ler_eventos()
 
@@ -157,27 +159,127 @@ class Estado:
                     f"{e.get('com_prova_ruim', 0)} com prova a conferir, US$ {e.get('custo_usd', 0):.2f}")
         self.cartografo = None
 
+    def t_auditor(self, pasta: Path, ids: list[str], modelo: str, modo: str, teto: float) -> None:
+        s = config.carregar(self.sistema)
+        inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+        a = auditor.Auditor(pasta, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", anthropic_api.Cliente(), self.evento)
+        self.auditor = a
+        a.iniciar(ids, modelo, modo, teto)
+        nome = precos.MODELOS[modelo]["nome"]
+        if modo == "lote":
+            self.tarefa["detalhe"] = "enviando o lote do auditor"
+            lote_id = a.enviar_lote(ids, modelo)
+            self.evento("outro", f"lote do auditor {lote_id} enviado: {len(ids)} fichas, {nome}, metade do preço")
+            self.tarefa["detalhe"] = "esperando o lote do auditor"
+            a.acompanhar_lote()
+        else:
+            self.evento("outro", f"auditor direto: {len(ids)} fichas, {nome}, teto de US$ {teto:.2f}")
+            a.rodar_direto(ids, modelo, teto, ao_objeto=lambda oid: self.tarefa and self.tarefa.update(atual=oid))
+        e = a.estado
+        d = self.auditoria(pasta)
+        self.evento("feita" if e.get("situacao") == "concluido" else "aviso",
+                    f"auditor {e.get('situacao')}: {e.get('feitos', 0)} fichas auditadas, {e.get('falhas', 0)} falhas, "
+                    f"{d['fichas_com_divergencia']} fichas com divergência, US$ {e.get('custo_usd', 0):.2f}")
+        self.auditor = None
+
+    def t_rastreador(self, pasta: Path, fluxos: list[dict], modelo: str, teto: float) -> None:
+        s = config.carregar(self.sistema)
+        inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+        r = rastreador.Rastreador(pasta, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", anthropic_api.Cliente(), self.evento)
+        self.rastreador = r
+        self.evento("outro", f"rastreador: {len(fluxos)} fluxos, {precos.MODELOS[modelo]['nome']}, teto de US$ {teto:.2f}")
+        r.rodar(fluxos, modelo, teto, ao_passo=lambda txt: self.tarefa and self.tarefa.update(atual=txt))
+        e = r.estado
+        self.evento("feita" if e.get("situacao") == "concluido" else "aviso",
+                    f"rastreador {e.get('situacao')}: {e.get('feitos', 0)} fluxos, {e.get('falhas', 0)} falhas, US$ {e.get('custo_usd', 0):.2f}")
+        self.rastreador = None
+
     def retomar_lote(self) -> None:
         pasta = self.rodada()
-        if not pasta or not (pasta / "cartografo.json").exists():
+        if not pasta:
             return
-        try:
-            e = json.loads((pasta / "cartografo.json").read_text(encoding="utf-8"))
-        except Exception:
-            return
-        if e.get("modo") == "lote" and e.get("situacao") == "rodando" and e.get("lote_id"):
-            s = config.carregar(self.sistema)
+        s = config.carregar(self.sistema)
+        for arq, classe, nome in (("cartografo.json", Cartografo, "cartógrafo"), ("auditor.json", auditor.Auditor, "auditor")):
+            if not (pasta / arq).exists():
+                continue
+            try:
+                e = json.loads((pasta / arq).read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not (e.get("modo") == "lote" and e.get("situacao") == "rodando" and e.get("lote_id")):
+                continue
 
-            def retomar():
+            def retomar(classe=classe, nome=nome):
                 inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
-                c = Cartografo(pasta, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", anthropic_api.Cliente(), self.evento)
-                self.cartografo = c
-                self.tarefa["detalhe"] = "esperando o lote"
+                c = classe(pasta, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", anthropic_api.Cliente(), self.evento)
+                setattr(self, "auditor" if classe is auditor.Auditor else "cartografo", c)
+                self.tarefa["detalhe"] = f"esperando o lote do {nome}"
                 c.acompanhar_lote()
-                self.evento("feita", f"lote recolhido: {c.estado.get('feitos', 0)} fichas, US$ {c.estado.get('custo_usd', 0):.2f}")
-                self.cartografo = None
-            if self.iniciar("cartógrafo (lote retomado)", retomar):
-                self.evento("outro", f"retomando o acompanhamento do lote {e['lote_id']}")
+                self.evento("feita", f"lote do {nome} recolhido: {c.estado.get('feitos', 0)} feitos, US$ {c.estado.get('custo_usd', 0):.2f}")
+                setattr(self, "auditor" if classe is auditor.Auditor else "cartografo", None)
+            if self.iniciar(f"{nome} (lote retomado)", retomar):
+                self.evento("outro", f"retomando o acompanhamento do lote {e['lote_id']} do {nome}")
+                return
+
+    # ---------- auditoria e fluxos ----------
+    @staticmethod
+    def auditoria(pasta: Path, limite: int = 120) -> dict:
+        """Resumo das auditorias da rodada e a lista das divergências, das mais graves para as menores."""
+        fichas = len(list((pasta / "fichas").glob("*.json"))) if (pasta / "fichas").exists() else 0
+        cont = {v: 0 for v in auditor.VEREDITOS}
+        estado_div, com_div, auditadas, desatualizadas, prova_ruim = 0, 0, 0, 0, 0
+        divergencias = []
+        peso = {"falso": 0, "sem_prova": 1, "corrigido": 2}
+        for f in sorted((pasta / "auditorias").glob("*.json")) if (pasta / "auditorias").exists() else []:
+            try:
+                a = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            fx = auditor.ler_ficha(pasta, a["id"])
+            if not fx or fx.get("ficha") is None or auditor.sha_ficha(fx["ficha"]) != a.get("ficha_sha"):
+                desatualizadas += 1
+                continue
+            auditadas += 1
+            r = a["resumo"]
+            for v in auditor.VEREDITOS:
+                cont[v] += r.get(v, 0)
+            if r["divergencias"]:
+                com_div += 1
+            if not a["conferencia_mecanica"]["ok"]:
+                prova_ruim += 1
+            au = a["auditoria"]
+            if au["estado"]["veredito"] != "confirmado":
+                estado_div += 1
+                divergencias.append({"id": a["id"], "onde": "estado", "veredito": au["estado"]["veredito"],
+                                     "texto": f'{fx["ficha"]["estado"]["valor"]} deveria ser {au["estado"]["valor_correto"]}: {au["estado"]["motivo"]}',
+                                     "prova": au["estado"]["prova"]})
+            for it in au.get("itens", []):
+                if it["veredito"] == "confirmado":
+                    continue
+                lista = fx["ficha"].get(it["secao"], [])
+                original = lista[it["indice"]] if 0 <= it["indice"] < len(lista) else {}
+                divergencias.append({"id": a["id"], "onde": f'{it["secao"]} {it["indice"]}', "veredito": it["veredito"],
+                                     "original": original.get("texto") or original.get("efeito") or original.get("alvo") or "",
+                                     "texto": it["correcao"], "prova": it["prova"]})
+        divergencias.sort(key=lambda d: (d["onde"] != "estado", peso.get(d["veredito"], 3)))
+        return {"fichas": fichas, "auditadas": auditadas, "desatualizadas": desatualizadas, "vereditos": cont,
+                "estados_divergentes": estado_div, "fichas_com_divergencia": com_div, "com_prova_ruim": prova_ruim,
+                "total_divergencias": len(divergencias), "divergencias": divergencias[:limite]}
+
+    @staticmethod
+    def fluxos(pasta: Path, s) -> list[dict]:
+        saida = []
+        for f in rastreador.fluxos_do_sistema(s):
+            arq = pasta / "fluxos" / f"{f['id']}.json"
+            item = {"id": f["id"], "titulo": f["titulo"], "feito": arq.exists()}
+            if arq.exists():
+                r = json.loads(arq.read_text(encoding="utf-8"))
+                item.update(custo_usd=r["custo_usd"], passos=len(r["relatorio"]["passos"]),
+                            pontos_de_falha=len(r["relatorio"]["pontos_de_falha"]),
+                            divergencias=len(r["relatorio"]["divergencias_com_fichas"]),
+                            prova_ok=r["conferencia_mecanica"]["ok"], escrito_em=r["escrito_em"])
+            saida.append(item)
+        return saida
 
     # ---------- leitura para o painel ----------
     def resumo(self, nome_rodada: str | None = None) -> dict:
@@ -211,6 +313,17 @@ class Estado:
                 r["rodada"]["cartografo"] = c
             except Exception:
                 r["rodada"]["cartografo"] = None
+            for arq, chave in (("auditor.json", "auditor"), ("rastreador.json", "rastreador")):
+                try:
+                    x = json.loads((pasta / arq).read_text(encoding="utf-8"))
+                    x.pop("ids", None); x.pop("mapa_ids", None)
+                    r["rodada"][chave] = x
+                except Exception:
+                    r["rodada"][chave] = None
+            a = self.auditoria(pasta, limite=0)
+            a.pop("divergencias")
+            r["rodada"]["auditoria"] = a
+            r["rodada"]["fluxos"] = self.fluxos(pasta, s)
         return r
 
     def objetos(self, nome_rodada: str | None) -> list[dict]:
@@ -230,13 +343,21 @@ class Estado:
                 fichas[x["id"]] = (x["ficha"]["estado"]["valor"], x["conferencia_mecanica"]["ok"])
             except Exception:
                 pass
+        auds = {}
+        for f in (pasta / "auditorias").glob("*.json") if (pasta / "auditorias").exists() else []:
+            try:
+                x = json.loads(f.read_text(encoding="utf-8"))
+                auds[x["id"]] = x["resumo"]["divergencias"]
+            except Exception:
+                pass
         saida = []
         for oid, o in inv["objetos"].items():
             fx = fichas.get(oid)
             saida.append({"id": oid, "tipo": o["tipo"], "linhas": o.get("linhas", 0), "entra": n_in.get(oid, 0), "sai": n_out.get(oid, 0),
                           "classe": ("esperando_banco" if o.get("origem") == "referenciado_no_codigo"
                                      else "mecanica" if not precisa_ia(o, s.tipos_com_ia) else "ficha" if fx else "sem_ficha"),
-                          "estado": fx[0] if fx else None, "prova_ok": fx[1] if fx else None})
+                          "estado": fx[0] if fx else None, "prova_ok": fx[1] if fx else None,
+                          "auditada": oid in auds, "divergencias": auds.get(oid)})
         return saida
 
     def objeto(self, nome_rodada: str | None, oid: str) -> dict:
@@ -249,9 +370,13 @@ class Estado:
         f = pasta / "fichas" / f"{chave_objeto(oid)}.json"
         if f.exists():
             ficha = json.loads(f.read_text(encoding="utf-8"))
+        aud = auditor.ler_auditoria(pasta, oid)
+        if aud and ficha and aud.get("ficha_sha") != auditor.sha_ficha(ficha["ficha"]):
+            aud["desatualizada"] = True
         return {"objeto": o, "sai": [a for a in inv["arestas"] if a["de"] == oid][:300],
                 "entra": [a for a in inv["arestas"] if a["para"] == oid][:300],
-                "avisos": [a for a in inv["avisos"] if a.get("alvo") == oid or a.get("de") == oid], "ficha": ficha}
+                "avisos": [a for a in inv["avisos"] if a.get("alvo") == oid or a.get("de") == oid], "ficha": ficha,
+                "auditoria": aud}
 
     def estimativa(self, nome_rodada: str | None, amostra: int | None) -> dict:
         pasta = self.rodada(nome_rodada)
@@ -263,6 +388,38 @@ class Estado:
         e = estimar(inv, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", s.tipos_com_ia, ids)
         e["pendentes"] = len(ids)
         return e
+
+    @staticmethod
+    def ids_auditoria(pasta: Path, inv: dict, amostra: int | None) -> list[str]:
+        ids = auditor.pendentes(pasta)
+        if amostra:
+            # amostra que mais ensina: um pouco de cada tipo, começando pelas fichas mais longas (mais afirmações)
+            por_tipo: dict[str, list[str]] = {}
+            for i in sorted(ids, key=lambda i: -inv["objetos"].get(i, {}).get("linhas", 0)):
+                por_tipo.setdefault(inv["objetos"].get(i, {}).get("tipo", "?"), []).append(i)
+            escolha: list[str] = []
+            while len(escolha) < min(amostra, len(ids)):
+                for lista in por_tipo.values():
+                    if lista and len(escolha) < amostra:
+                        escolha.append(lista.pop(0))
+            ids = escolha
+        return ids
+
+    def estimativa_auditor(self, nome_rodada: str | None, amostra: int | None) -> dict:
+        pasta = self.rodada(nome_rodada)
+        if not pasta:
+            return {"erro": "rode o inventário primeiro"}
+        s = config.carregar(self.sistema)
+        inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+        ids = self.ids_auditoria(pasta, inv, amostra)
+        e = auditor.estimar(pasta, inv, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", ids)
+        e["pendentes"] = len(auditor.pendentes(pasta))
+        return e
+
+    def fluxos_escolhidos(self, ids: list[str] | None) -> list[dict]:
+        s = config.carregar(self.sistema)
+        todos = rastreador.fluxos_do_sistema(s)
+        return [f for f in todos if not ids or f["id"] in ids]
 
     @staticmethod
     def ids_pendentes(pasta: Path, inv: dict, s, amostra: int | None) -> list[str]:
@@ -325,6 +482,18 @@ def _handler(est: Estado):
                     return self._json(est.objeto(q.get("rodada"), q["id"]))
                 if u.path == "/api/estimar":
                     return self._json(est.estimativa(q.get("rodada"), int(q["amostra"]) if q.get("amostra") else None))
+                if u.path == "/api/estimar_auditor":
+                    return self._json(est.estimativa_auditor(q.get("rodada"), int(q["amostra"]) if q.get("amostra") else None))
+                if u.path == "/api/estimar_rastreador":
+                    fl = est.fluxos_escolhidos([x for x in (q.get("fluxos") or "").split(",") if x])
+                    return self._json(rastreador.estimar(fl))
+                if u.path == "/api/divergencias":
+                    pasta = est.rodada(q.get("rodada"))
+                    return self._json(est.auditoria(pasta, limite=400) if pasta else {"erro": "sem rodada"})
+                if u.path == "/api/fluxo":
+                    pasta = est.rodada(q.get("rodada"))
+                    arq = pasta / "fluxos" / f"{chave_objeto(q['id'])}.json" if pasta else None
+                    return self._json(json.loads(arq.read_text(encoding="utf-8")) if arq and arq.exists() else {"erro": "fluxo ainda não rastreado"})
             except Exception as e:
                 traceback.print_exc()
                 return self._json({"erro": str(e)}, 500)
@@ -346,10 +515,17 @@ def _handler(est: Estado):
                     return self._json({"ok": True})
                 if u.path == "/api/cartografo":
                     return self._cartografo(b)
+                if u.path == "/api/auditor":
+                    return self._auditor(b)
+                if u.path == "/api/rastreador":
+                    return self._rastreador(b)
                 if u.path == "/api/parar":
-                    if est.cartografo:
-                        est.cartografo.parar.set()
-                        est.evento("aviso", "pedido para parar o cartógrafo; um lote já enviado continua na Anthropic e pode ser cancelado lá")
+                    for nome in ("cartografo", "auditor", "rastreador"):
+                        p = getattr(est, nome)
+                        if p:
+                            p.parar.set()
+                            est.evento("aviso", f"pedido para parar o {p.NOME if hasattr(p, 'NOME') else 'rastreador'}; "
+                                                "um lote já enviado continua na Anthropic e pode ser cancelado lá")
                     return self._json({"ok": True})
                 if u.path == "/api/desligar":
                     est.evento("outro", "Uncle desligado pelo painel")
@@ -382,6 +558,44 @@ def _handler(est: Estado):
             ok = est.iniciar(f"cartógrafo ({modo})", est.t_cartografo, pasta, ids, modelo, modo, teto)
             return self._json({"ok": ok, "objetos": len(ids), "previsto": previsto, "erro": None if ok else "já há uma tarefa rodando"}, 200 if ok else 409)
 
+        def _auditor(self, b: dict):
+            if not anthropic_api.chave():
+                return self._json({"erro": "a variável ANTHROPIC_API_KEY não está definida nesta máquina"}, 400)
+            pasta = est.rodada(b.get("rodada"))
+            if not pasta:
+                return self._json({"erro": "rode o inventário primeiro"}, 400)
+            modelo = b.get("modelo") or precos.PADRAO
+            modo = b.get("modo") if b.get("modo") in ("lote", "direto") else "direto"
+            amostra = int(b["amostra"]) if b.get("amostra") else None
+            teto = float(b.get("teto_usd") or 0)
+            s = config.carregar(est.sistema)
+            inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+            ids = est.ids_auditoria(pasta, inv, amostra)
+            if not ids:
+                return self._json({"erro": "todas as fichas desta rodada já foram auditadas (ou ainda não há fichas)"}, 400)
+            previsto = auditor.estimar(pasta, inv, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", ids)["por_modelo"][modelo][modo]
+            if teto < previsto:
+                return self._json({"erro": f"o teto de US$ {teto:.2f} está abaixo da estimativa de US$ {previsto:.2f}"}, 400)
+            ok = est.iniciar(f"auditor ({modo})", est.t_auditor, pasta, ids, modelo, modo, teto)
+            return self._json({"ok": ok, "objetos": len(ids), "previsto": previsto, "erro": None if ok else "já há uma tarefa rodando"}, 200 if ok else 409)
+
+        def _rastreador(self, b: dict):
+            if not anthropic_api.chave():
+                return self._json({"erro": "a variável ANTHROPIC_API_KEY não está definida nesta máquina"}, 400)
+            pasta = est.rodada(b.get("rodada"))
+            if not pasta or not (pasta / "fichas").exists():
+                return self._json({"erro": "o rastreador precisa de uma rodada com fichas"}, 400)
+            modelo = b.get("modelo") or precos.PADRAO
+            teto = float(b.get("teto_usd") or 0)
+            fluxos = est.fluxos_escolhidos(b.get("fluxos") or None)
+            if not fluxos:
+                return self._json({"erro": "nenhum fluxo escolhido"}, 400)
+            faixa = rastreador.estimar(fluxos)["por_modelo"][modelo]
+            if teto < faixa["baixo"]:
+                return self._json({"erro": f"o teto de US$ {teto:.2f} está abaixo do piso estimado de US$ {faixa['baixo']:.2f}"}, 400)
+            ok = est.iniciar("rastreador", est.t_rastreador, pasta, fluxos, modelo, teto)
+            return self._json({"ok": ok, "fluxos": len(fluxos), "faixa": faixa, "erro": None if ok else "já há uma tarefa rodando"}, 200 if ok else 409)
+
         def _arquivo(self, caminho: Path):
             if not caminho.is_file():
                 return self._json({"erro": "não existe"}, 404)
@@ -404,5 +618,6 @@ def servir(sistema: str = "trilo") -> None:
     try:
         srv.serve_forever()
     finally:
-        if est.cartografo:
-            est.cartografo.parar.set()
+        for p in (est.cartografo, est.auditor, est.rastreador):
+            if p:
+                p.parar.set()

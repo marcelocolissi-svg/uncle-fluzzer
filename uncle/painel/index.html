@@ -143,6 +143,14 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
 .proximo.rodando{background:linear-gradient(90deg,rgba(251,191,36,.14),rgba(251,191,36,.03));border-color:rgba(251,191,36,.45)}
 .proximo.rodando .seta{color:#FCD34D}
 .aviso-fim{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(140%);transition:transform .3s;z-index:30;background:#16202B;border:1px solid var(--linha2);border-radius:14px;padding:14px 20px;font-size:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:min(720px,92vw)}
+.div{padding:10px 0;border-top:1px solid #1C2633;font-size:13px;cursor:pointer;border-radius:6px}.div:hover{background:#161E29}
+.div .meta{font-size:12px;color:var(--apoio);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.div s{color:var(--fraco)}
+.fx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid #1C2633;font-size:13px;cursor:pointer;border-radius:6px}.fx:hover{background:#161E29}
+.ver-aud{margin-top:6px;padding:7px 10px;border-radius:8px;background:var(--fundo2);font-size:12px}
+.ver-aud.confirmado{border-left:3px solid var(--feito)}.ver-aud.corrigido{border-left:3px solid var(--pausa)}.ver-aud.sem_prova{border-left:3px solid var(--espera)}.ver-aud.falso{border-left:3px solid var(--falha)}
+.lista-fluxos label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:13px;color:var(--texto);margin:0}
+.lista-fluxos input{width:auto;margin-top:3px}
 .aviso-fim.ver{transform:translateX(-50%) translateY(0)}
 .aviso-fim.ok{border-color:rgba(52,211,153,.5)}.aviso-fim.ruim{border-color:rgba(251,191,36,.55)}
 @media (max-width:1000px){header.topo,main{padding-left:16px;padding-right:16px}.passos{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}}
@@ -174,7 +182,9 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
       <div class="botoes">
         <button class="primario" id="b-inv">Atualizar e inventariar</button>
         <button id="b-cart">Rodar o cartógrafo</button>
-        <button id="b-parar" style="display:none" class="perigo">Parar o cartógrafo</button>
+        <button id="b-aud">Rodar o auditor</button>
+        <button id="b-rast">Rastrear fluxos</button>
+        <button id="b-parar" style="display:none" class="perigo">Parar</button>
         <button id="b-repo">Escolher outro clone</button>
       </div>
       <div class="cart" id="cart" style="margin-top:20px"></div>
@@ -199,6 +209,18 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
   </div>
 
   <div class="linha">
+    <section class="card" style="flex:1 1 560px">
+      <div class="cab"><h2>Divergências do auditor</h2><span class="cinza" id="dv-cont"></span><span class="esp"></span><span class="etq" id="dv-etq">sem auditoria</span></div>
+      <div class="grade g4" id="dv-grade"></div>
+      <div id="dv-lista" style="margin-top:12px;max-height:460px;overflow:auto"></div>
+    </section>
+    <section class="card" style="flex:1 1 380px">
+      <div class="cab"><h2>Fluxos</h2><span class="esp"></span><span class="etq" id="fx-etq">0 de 0</span></div>
+      <div id="fx-lista"></div>
+    </section>
+  </div>
+
+  <div class="linha">
     <section class="card mapa">
       <div class="cab"><h2>Mapa</h2><span class="cinza" id="m-cont"></span><span class="esp"></span></div>
       <div class="filtros">
@@ -206,7 +228,8 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
         <select id="f-tipo"><option value="">Todos os tipos</option></select>
         <select id="f-classe"><option value="">Todas as situações</option><option value="ficha">Com ficha</option><option value="sem_ficha">Sem ficha</option>
           <option value="prova">Prova a conferir</option><option value="mecanica">Ficha mecânica</option><option value="esperando_banco">Esperando o banco</option>
-          <option value="e:ligado">Ligado</option><option value="e:desligado">Desligado</option><option value="e:quebrado">Quebrado</option><option value="e:sem_uso">Sem uso</option><option value="e:desconhecido">Desconhecido</option></select>
+          <option value="e:ligado">Ligado</option><option value="e:desligado">Desligado</option><option value="e:quebrado">Quebrado</option><option value="e:sem_uso">Sem uso</option><option value="e:desconhecido">Desconhecido</option>
+          <option value="auditada">Auditada</option><option value="divergente">Com divergência do auditor</option></select>
       </div>
       <div class="obj" style="cursor:default;border-top:0;color:var(--fraco);font-size:12px"><span></span><span>Objeto</span><span>Situação</span><span class="n">Chegam</span><span class="n">Saem</span></div>
       <div class="lista" id="lista"></div>
@@ -222,21 +245,35 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
 <aside class="gaveta" id="gaveta" aria-label="Ficha do objeto"><header><h3 id="g-titulo"></h3><button id="g-fechar">Fechar</button></header><div class="corpo" id="g-corpo"></div></aside>
 
 <dialog id="d-cart">
-  <h3>Rodar o cartógrafo</h3>
-  <div class="cinza" style="font-size:13px">Cada objeto vira uma ficha escrita pela IA com prova de arquivo e linha, e cada prova é conferida pelo código antes de valer. Só os objetos ainda sem ficha entram.</div>
+  <h3 id="dc-titulo">Rodar o cartógrafo</h3>
+  <div class="cinza" style="font-size:13px" id="dc-texto">Cada objeto vira uma ficha escrita pela IA com prova de arquivo e linha, e cada prova é conferida pelo código antes de valer. Só os objetos ainda sem ficha entram.</div>
   <label>Quanto rodar</label>
   <div class="opcoes" id="o-quanto">
-    <div class="opcao sel" data-v="amostra"><b>Amostra de 12</b><span>um pouco de cada tipo, direto, para conferir a qualidade</span></div>
+    <div class="opcao sel" data-v="amostra"><b id="dc-am">Amostra de 12</b><span>um pouco de cada tipo, direto, para conferir a qualidade</span></div>
     <div class="opcao" data-v="lote"><b>Tudo em lote</b><span>metade do preço; volta em até 24 h, quase sempre em menos de uma</span></div>
     <div class="opcao" data-v="direto"><b>Tudo direto</b><span>preço cheio, acompanhando objeto a objeto</span></div>
   </div>
   <label>Modelo</label>
   <div class="opcoes" id="o-modelo"></div>
   <div class="previsto" id="previsto">Calculando…</div>
-  <label for="teto">Teto de gasto em dólares (o cartógrafo direto para sozinho ao chegar nele; o lote só sai se o teto cobrir a estimativa)</label>
+  <label for="teto">Teto de gasto em dólares (a passada direta para sozinha ao chegar nele; o lote só sai se o teto cobrir a estimativa)</label>
   <input id="teto" type="number" min="0" step="0.5" inputmode="decimal">
   <div class="erro" id="d-erro"></div>
   <div class="acoes"><button id="d-cancelar">Cancelar</button><button class="primario" id="d-ok" disabled>Rodar</button></div>
+</dialog>
+
+<dialog id="d-rast">
+  <h3>Rastrear fluxos</h3>
+  <div class="cinza" style="font-size:13px">O rastreador segue cada fluxo de ponta a ponta abrindo o código e o banco sozinho, com cache para não pagar de novo a conversa a cada passo. Entrega o caminho, os pontos onde o fluxo falha ou cala um erro, e onde as fichas erraram. Comece por um fluxo só.</div>
+  <label>Fluxos</label>
+  <div class="lista-fluxos" id="rs-fluxos"></div>
+  <label>Modelo</label>
+  <div class="opcoes" id="rs-modelo"></div>
+  <div class="previsto" id="rs-previsto">Calculando…</div>
+  <label for="rs-teto">Teto de gasto em dólares (o rastreador para sozinho ao chegar nele, mesmo no meio de um fluxo)</label>
+  <input id="rs-teto" type="number" min="0" step="0.5" inputmode="decimal">
+  <div class="erro" id="rs-erro"></div>
+  <div class="acoes"><button id="rs-cancelar">Cancelar</button><button class="primario" id="rs-ok" disabled>Rastrear</button></div>
 </dialog>
 
 <dialog id="d-repo">
@@ -259,7 +296,10 @@ const NOMES={servidor:"Funções do servidor",compartilhado:"Módulos do servido
   types:"Tipos",styles:"Estilos",frente_outro:"Frente, outros",gatilho_plataforma:"Gatilhos do Supabase"};
 const ESTADOS={ligado:["Ligado","verde"],desligado:["Desligado","amarela"],quebrado:["Quebrado","vermelha"],sem_uso:["Sem uso","cinza2"],desconhecido:["Desconhecido","azul"]};
 const CLASSES={ficha:"com ficha",sem_ficha:"sem ficha",mecanica:"ficha mecânica",esperando_banco:"esperando o banco"};
-let E=null,rodadaSel="",objetos=[],ultimoOk=0,eventosVistos=0,quanto="amostra",modelo="",estimativas={};
+let E=null,rodadaSel="",objetos=[],ultimoOk=0,eventosVistos=0,quanto="amostra",modelo="",estimativas={},passe="cartografo",modeloRs="",divCache=null;
+const PASSES={cartografo:{titulo:"Rodar o cartógrafo",texto:"Cada objeto vira uma ficha escrita pela IA com prova de arquivo e linha, e cada prova é conferida pelo código antes de valer. Só os objetos ainda sem ficha entram.",amostra:12,estimar:"/api/estimar",rodar:"/api/cartografo"},
+  auditor:{titulo:"Rodar o auditor",texto:"Cada ficha é conferida item por item contra o mesmo código que o cartógrafo leu, por um pedido que manda desconfiar: confirmado, corrigido, sem prova ou falso, sempre com a linha. Só as fichas ainda sem auditoria entram. Comece pela amostra.",amostra:20,estimar:"/api/estimar_auditor",rodar:"/api/auditor"}};
+const VERED={confirmado:["confirmado","verde"],corrigido:["corrigido","amarela"],sem_prova:["sem prova","azul"],falso:["falso","vermelha"]};
 
 async function api(c,op){const r=await fetch(c,op);const j=await r.json();if(!r.ok)throw new Error(j.erro||r.statusText);return j}
 const post=(c,b)=>api(c,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});
@@ -290,9 +330,12 @@ function desenhar(){
   $("r-commit").textContent=R?("commit "+(R.commit||"?").slice(0,8)):"sem rodada";
   const T=E.tarefa;$("r-tarefa").innerHTML=T?`<span class="bola rodando"></span> ${esc(T.nome)}${T.detalhe?" · "+esc(T.detalhe):""} · ${relogio(E.agora-T.inicio)}`:"";
   $("b-inv").disabled=!!T;$("b-cart").disabled=!!T||!R||!E.chave_api;
+  const temFicha=R&&R.cobertura.com_ficha>0;
+  $("b-aud").disabled=!!T||!temFicha||!E.chave_api;$("b-rast").disabled=!!T||!temFicha||!E.chave_api;
   const C=R&&R.cartografo;
-  $("b-parar").style.display=T&&T.nome.startsWith("cartógrafo")?"":"none";
-  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();proximo(R,T,C);fimDeTarefa(T);
+  $("b-parar").style.display=T&&/^(cartógrafo|auditor|rastreador)/.test(T.nome)?"":"none";
+  if(T)$("b-parar").textContent="Parar o "+T.nome.split(" ")[0];
+  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();proximo(R,T,C);fimDeTarefa(T);divergencias(R);fluxos(R);
   if(R&&(!objetos.length||objetos._rodada!==R.nome||(C&&C.situacao==="rodando")||T))carregarObjetos(R.nome);
 }
 let tarefaAntes=null,avisoTimer=null;
@@ -306,7 +349,8 @@ function mostrarAviso(t,cl){const a=$("aviso-fim");a.textContent=t;a.className="
 function proximo(R,T,C){
   const el=$("proximo"),b=$("prox-b");let t="",acao=null,rot="Próximo passo";el.className="proximo";
   if(T){el.className="proximo rodando";rot="Rodando agora";
-    t=T.nome.startsWith("cartógrafo")?`<b>${esc(T.nome)}</b>: ${C?fmt(C.feitos+C.falhas)+" de "+fmt(C.total)+" feitos, "+usd(C.custo_usd)+" gastos até agora":"começando"}${T.detalhe?" · "+esc(T.detalhe):""}. Pode deixar a janela aberta ou fechada; o Uncle continua.`
+    const P=T.nome.startsWith("cartógrafo")?C:T.nome.startsWith("auditor")?(R&&R.auditor):T.nome.startsWith("rastreador")?(R&&R.rastreador):null;
+    t=P?`<b>${esc(T.nome)}</b>: ${fmt(P.feitos+P.falhas)} de ${fmt(P.total)} feitos, ${usd(P.custo_usd)} gastos até agora${T.atual?" · "+esc(T.atual):""}${T.detalhe?" · "+esc(T.detalhe):""}. Pode deixar a janela aberta ou fechada; o Uncle continua.`
       :`<b>${esc(T.nome)}</b>${T.detalhe?": "+esc(T.detalhe):""}. Costuma levar poucos segundos.`}
   else if(!E.chave_api)t="Falta a variável <b>ANTHROPIC_API_KEY</b> no Windows. O inventário funciona sem ela; o cartógrafo não.";
   else if(!R){t="Ainda não há rodada. Clique em <b>Atualizar e inventariar</b>: baixa o Trilo e monta o mapa, sem IA e sem custo.";acao=["Atualizar e inventariar","b-inv"]}
@@ -316,7 +360,12 @@ function proximo(R,T,C){
   else if(C.situacao==="rodando"&&C.modo==="lote"){rot="Esperando";t=`O lote está na Anthropic (${esc(C.lote_situacao||"enviado")}). Pode fechar e desligar; ao abrir de novo, o Uncle recolhe as fichas.`}
   else if(C.falhas>0){t=`A última leva teve <b>${fmt(C.falhas)} falha${C.falhas>1?"s":""}</b> (veja em Acontecimentos). Rodar o cartógrafo de novo refaz só o que ficou sem ficha.`;acao=["Rodar de novo","b-cart"]}
   else if(R.cobertura.com_ficha<R.cobertura.obrigatorios){t=`${fmt(R.cobertura.com_ficha)} de ${fmt(R.cobertura.obrigatorios)} fichas prontas. Confira algumas no <b>Mapa</b> (filtro Com ficha) e, se estiverem boas, rode <b>Tudo em lote</b>, pela metade do preço.`;acao=["Rodar o cartógrafo","b-cart"]}
-  else t="Todas as fichas obrigatórias estão prontas. O próximo passo é o auditor, na versão 0.2.";
+  else{const A=R.auditoria,F=R.fluxos||[],feitos=F.filter(f=>f.feito).length;
+    if(!feitos){t=`Todas as fichas estão prontas. Rastreie <b>um fluxo</b> primeiro (sugiro <b>Mensagem do lead até a resposta da Júlia</b>): ele mostra o caminho de ponta a ponta e onde as fichas erram.`;acao=["Rastrear fluxos","b-rast"]}
+    else if(!A.auditadas){t=`${feitos} fluxo${feitos>1?"s":""} rastreado${feitos>1?"s":""}. Agora rode a <b>amostra de 20</b> do auditor para medir quanto as fichas acertam antes de auditar tudo.`;acao=["Rodar o auditor","b-aud"]}
+    else if(A.auditadas<A.fichas){t=`${fmt(A.auditadas)} de ${fmt(A.fichas)} fichas auditadas; ${fmt(A.fichas_com_divergencia)} com divergência. Se o padrão das divergências fizer sentido, audite o resto em lote, pela metade do preço.`;acao=["Rodar o auditor","b-aud"]}
+    else if(feitos<F.length){t=`Fichas todas auditadas. Faltam ${F.length-feitos} fluxo${F.length-feitos>1?"s":""} para rastrear.`;acao=["Rastrear fluxos","b-rast"]}
+    else t="Mapa completo: fichas, auditoria e fluxos. As divergências e os pontos de falha estão nos cartões abaixo.";}
   $("prox-r").textContent=rot;$("prox-t").innerHTML=t;
   if(acao&&!$(acao[1]).disabled){b.style.display="";b.textContent=acao[0];b.onclick=()=>$(acao[1]).click()}else b.style.display="none";
 }
@@ -328,8 +377,8 @@ function passos(R,T,C){
     ["Inventário",rodandoInv?"agora":inv?"feito":"",inv?`${fmt(Object.values(R.contagem).reduce((a,b)=>a+b,0))} objetos, ${fmt(R.arestas)} ligações`:"lista tudo sem IA"],
     ["Cobertura",inv?(cob.fecha?"feito":"agora"):"",inv?`${cob.percentual}% das fichas obrigatórias`:"compara inventário e fichas"],
     ["Cartógrafo",rodandoCart?"agora":C&&C.situacao==="concluido"&&cob&&cob.com_ficha>=cob.obrigatorios?"feito":C?"agora":"",C?`${fmt(C.feitos)} de ${fmt(C.total)} na última leva`:"escreve a ficha de cada objeto"],
-    ["Auditor","depois","confere cada afirmação (versão 0.2)"],
-    ["Rastreador","depois","segue os fluxos de ponta a ponta (0.2)"]];
+    (()=>{const A=R&&R.auditoria,ag=T&&T.nome.startsWith("auditor");return["Auditor",ag?"agora":A&&A.auditadas&&A.auditadas>=A.fichas?"feito":A&&A.auditadas?"agora":"",A&&A.auditadas?`${fmt(A.auditadas)} de ${fmt(A.fichas)} fichas auditadas`:"confere cada afirmação"]})(),
+    (()=>{const F=(R&&R.fluxos)||[],n=F.filter(f=>f.feito).length,ag=T&&T.nome.startsWith("rastreador");return["Rastreador",ag?"agora":F.length&&n>=F.length?"feito":n?"agora":"",n?`${n} de ${F.length} fluxos rastreados`:"segue os fluxos de ponta a ponta"]})()];
   $("passos").innerHTML=L.map(([n,s,sub])=>`<div class="passo ${s}"><div class="topo-p"><span class="bola ${s==="feito"?"ok":s==="agora"?"rodando":""}"></span>${n}</div><div class="sub">${esc(sub)}</div></div>`).join("");
 }
 function cartografo(C,T){
@@ -376,6 +425,43 @@ function feed(){
   $("feed").innerHTML=ev.map(e=>`<div class="ev"><time>${new Date(e.t*1000).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</time><span class="tipo ${esc(e.tipo)}">${{feita:"feito",aviso:"aviso",falha:"falha",outro:"info"}[e.tipo]||esc(e.tipo)}</span><span>${esc(e.texto)}</span></div>`).join("")||`<div class="vazio">Nada aconteceu ainda.</div>`;
 }
 
+function divergencias(R){
+  const A=R&&R.auditoria;
+  if(!A||!A.auditadas){$("dv-etq").textContent="sem auditoria";$("dv-etq").className="etq cinza2";$("dv-grade").innerHTML="";$("dv-cont").textContent="";
+    $("dv-lista").innerHTML=`<div class="vazio">O auditor ainda não rodou nesta rodada. Ele confere cada afirmação das fichas contra o código e aponta o que está errado.</div>`;return}
+  $("dv-etq").textContent=`${fmt(A.auditadas)} de ${fmt(A.fichas)} auditadas`;$("dv-etq").className="etq "+(A.auditadas>=A.fichas?"verde":"amarela");
+  const v=A.vereditos,tot=Object.values(v).reduce((a,b)=>a+b,0)||1;
+  $("dv-grade").innerHTML=`<div class="caixa"><div class="rot">Itens confirmados</div><div class="n1">${Math.round(100*v.confirmado/tot)}%</div><div class="cinza" style="font-size:12px">${fmt(v.confirmado)} de ${fmt(tot)}</div></div>
+    <div class="caixa"><div class="rot">Corrigidos</div><div class="n1">${fmt(v.corrigido)}</div></div>
+    <div class="caixa"><div class="rot">Sem prova ou falsos</div><div class="n1">${fmt(v.sem_prova+v.falso)}</div><div class="cinza" style="font-size:12px">${fmt(v.falso)} falsos</div></div>
+    <div class="caixa"><div class="rot">Estado errado</div><div class="n1">${fmt(A.estados_divergentes)}</div><div class="cinza" style="font-size:12px">${fmt(A.fichas_com_divergencia)} fichas com divergência</div></div>`;
+  $("dv-cont").textContent=A.desatualizadas?`${fmt(A.desatualizadas)} auditorias de fichas que mudaram`:"";
+  const chave=R.nome+"|"+A.auditadas+"|"+A.total_divergencias;
+  if(divCache&&divCache.k===chave)return;
+  api("/api/divergencias?rodada="+encodeURIComponent(R.nome)).then(d=>{divCache={k:chave};
+    $("dv-lista").innerHTML=d.divergencias.map(x=>{const[n,cl]=VERED[x.veredito]||[x.veredito,"cinza2"];
+      return `<div class="div" data-id="${esc(x.id)}"><span class="etq ${cl}">${esc(n)}</span> <b>${esc(x.id)}</b> <span class="cinza">${esc(x.onde)}</span>
+        ${x.original?`<div><s>${esc(x.original)}</s></div>`:""}<div>${esc(x.texto)}</div><div class="meta"><code>${esc(x.prova)}</code></div></div>`}).join("")
+      +(d.total_divergencias>d.divergencias.length?`<div class="vazio">Mostrando ${fmt(d.divergencias.length)} de ${fmt(d.total_divergencias)}; as do estado e as falsas vêm primeiro.</div>`:"")
+      ||`<div class="vazio">Nenhuma divergência: o auditor confirmou tudo que leu.</div>`}).catch(()=>{});
+}
+$("dv-lista").addEventListener("click",e=>{const d=e.target.closest(".div");if(d)abrir(d.dataset.id)});
+function fluxos(R){
+  const F=(R&&R.fluxos)||[];$("fx-etq").textContent=`${F.filter(f=>f.feito).length} de ${F.length}`;
+  $("fx-lista").innerHTML=F.map(f=>`<div class="fx" data-id="${esc(f.id)}"><span><b>${esc(f.titulo)}</b>${f.feito?`<div class="cinza" style="font-size:12px;margin-top:3px">${fmt(f.passos)} passos, ${fmt(f.pontos_de_falha)} pontos de falha, ${fmt(f.divergencias)} divergências com as fichas, ${usd(f.custo_usd)}${f.prova_ok?"":' <span class="ruim-p">prova a conferir</span>'}</div>`:""}</span>
+    <span class="etq ${f.feito?(f.pontos_de_falha?"amarela":"verde"):"cinza2"}">${f.feito?(f.pontos_de_falha?f.pontos_de_falha+" falhas":"sem falha"):"não rastreado"}</span></div>`).join("")||`<div class="vazio">Nenhum fluxo definido no arquivo do sistema.</div>`;
+}
+$("fx-lista").addEventListener("click",async e=>{const d=e.target.closest(".fx");if(!d)return;const f=(E.rodada.fluxos||[]).find(x=>x.id===d.dataset.id);if(!f||!f.feito)return;
+  const r=await api(`/api/fluxo?rodada=${encodeURIComponent(E.rodada.nome)}&id=${encodeURIComponent(f.id)}`),x=r.relatorio,ruins=new Set(r.conferencia_mecanica.provas_ruins);
+  const prova=p=>`<code>${esc(p)}</code> ${ruins.has(p)?'<span class="ruim-p">prova não confere</span>':'<span class="ok-p">confere</span>'}`;
+  let h=`<div><h4>Pergunta</h4><div class="cinza">${esc(r.pergunta)}</div></div><div><h4>Resumo</h4><div>${esc(x.resumo)}</div></div>`;
+  if(x.pontos_de_falha.length)h+=`<div><h4>Pontos de falha</h4>${x.pontos_de_falha.map(p=>`<div class="afirma"><b>${esc(p.onde)}</b>: ${esc(p.o_que)}<div>${esc(p.efeito_no_lead)}</div><div class="meta"><span class="etq ${p.rotulo==="fato"?"verde":"amarela"}">${p.rotulo==="fato"?"fato":"inferência"}</span>${prova(p.prova)}</div></div>`).join("")}</div>`;
+  h+=`<div><h4>Caminho</h4>${x.passos.map(p=>`<div class="afirma"><b>${p.ordem}.</b> <a class="link" data-id="${esc(p.peca)}" style="color:var(--marca2);cursor:pointer">${esc(p.peca)}</a>: ${esc(p.o_que_acontece)}<div class="meta">${prova(p.prova)}</div></div>`).join("")}</div>`;
+  if(x.divergencias_com_fichas.length)h+=`<div><h4>Onde as fichas erraram</h4>${x.divergencias_com_fichas.map(p=>`<div class="afirma"><b>${esc(p.peca)}</b><div><s>${esc(p.a_ficha_diz)}</s></div><div>${esc(p.o_codigo_mostra)}</div><div class="meta">${prova(p.prova)}</div></div>`).join("")}</div>`;
+  if(x.duvidas.length)h+=`<div><h4>Dúvidas</h4>${x.duvidas.map(d=>`<div class="afirma">${esc(d)}</div>`).join("")}</div>`;
+  h+=`<div class="fraco" style="font-size:12px">${esc(E.modelos[r.modelo]||r.modelo)}, ${r.passos_usados} passos, ${usd(r.custo_usd)}, em ${new Date(r.escrito_em).toLocaleString("pt-BR")}.</div>`;
+  $("g-titulo").textContent="Fluxo: "+r.titulo;$("g-corpo").innerHTML=h;$("gaveta").classList.add("aberta")});
+
 let carregando=false;
 async function carregarObjetos(nome){
   if(carregando)return;carregando=true;
@@ -386,11 +472,11 @@ async function carregarObjetos(nome){
 }
 function lista(){
   const b=$("busca").value.trim().toLowerCase(),t=$("f-tipo").value,c=$("f-classe").value;
-  const l=objetos.filter(o=>(!b||o.id.toLowerCase().includes(b))&&(!t||o.tipo===t)&&(!c||(c.startsWith("e:")?o.estado===c.slice(2):c==="prova"?o.prova_ok===false:o.classe===c)))
+  const l=objetos.filter(o=>(!b||o.id.toLowerCase().includes(b))&&(!t||o.tipo===t)&&(!c||(c.startsWith("e:")?o.estado===c.slice(2):c==="prova"?o.prova_ok===false:c==="auditada"?o.auditada:c==="divergente"?o.divergencias>0:o.classe===c)))
     .sort((a,x)=>(x.entra+x.sai)-(a.entra+a.sai));
   const citados=objetos.filter(o=>o.classe==="esperando_banco").length;$("m-cont").textContent=`${fmt(l.length)} de ${fmt(objetos.length)} objetos`+(citados?` (${fmt(citados)} só citados no código, ${E.rodada&&E.rodada.banco==="lido"?"sem definição no banco":"à espera da foto do banco"})`:"");
   $("lista").innerHTML=l.slice(0,400).map(o=>{const m=o.estado||o.classe,[n,cl]=o.estado?ESTADOS[o.estado]:[CLASSES[o.classe],"cinza2"];
-    return `<div class="obj" data-id="${esc(o.id)}"><span class="marcador m-${esc(m)}"></span><span class="id"><span class="fraco">${esc(o.tipo)}.</span><b>${esc(o.id.slice(o.tipo.length+1))}</b></span><span><span class="etq ${cl}">${esc(n)}</span>${o.prova_ok===false?' <span class="etq vermelha" title="prova a conferir">!</span>':""}</span><span class="n">${fmt(o.entra)}</span><span class="n">${fmt(o.sai)}</span></div>`}).join("")
+    return `<div class="obj" data-id="${esc(o.id)}"><span class="marcador m-${esc(m)}"></span><span class="id"><span class="fraco">${esc(o.tipo)}.</span><b>${esc(o.id.slice(o.tipo.length+1))}</b></span><span><span class="etq ${cl}">${esc(n)}</span>${o.prova_ok===false?' <span class="etq vermelha" title="prova a conferir">!</span>':""}${o.divergencias>0?` <span class="etq amarela" title="divergências do auditor">${o.divergencias}</span>`:""}</span><span class="n">${fmt(o.entra)}</span><span class="n">${fmt(o.sai)}</span></div>`}).join("")
     +(l.length>400?`<div class="vazio">Mostrando 400; refine a busca.</div>`:"")+(l.length?"":`<div class="vazio">Nada com esses filtros.</div>`);
 }
 $("lista").addEventListener("click",e=>{const d=e.target.closest(".obj");if(d&&d.dataset.id)abrir(d.dataset.id)});
@@ -404,15 +490,23 @@ async function abrir(id){
   const doBanco=o.origem==="catalogo_do_banco"&&!(o.arquivos||[]).length;
   let h=doBanco?`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Origem</div><b>Foto do banco</b></div><div class="caixa"><div class="rot">${o.tipo==="tabela"?"Linhas na tabela":o.tipo==="funcao_banco"?"Roda como":o.tipo==="rotina"?"Horário":"Estado"}</div><b>${o.tipo==="tabela"?fmt(o.linhas_no_banco):o.tipo==="funcao_banco"?((o.dados||{}).security_definer?"dono (definer)":(o.dados||{}).sobrecargas?"várias versões":"quem chama"):o.tipo==="rotina"?esc((o.dados||{}).schedule||"-"):esc((o.dados&&o.dados.estado)||"-")}</b></div></div>`
     :`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Linhas</div><b>${fmt(o.linhas)}</b></div><div class="caixa"><div class="rot">Arquivos</div><b>${fmt((o.arquivos||[]).length)}</b></div></div>`;
+  const AU=d.auditoria&&!d.auditoria.desatualizada?d.auditoria:null,V={};
+  if(AU)AU.auditoria.itens.forEach(it=>V[it.secao+" "+it.indice]=it);
+  const ver=(sec,i)=>{const it=V[sec+" "+i];if(!it)return AU?'<div class="ver-aud sem_prova">o auditor não julgou este item</div>':"";const[n]=VERED[it.veredito];
+    return `<div class="ver-aud ${it.veredito}"><b>Auditor: ${n}</b>${it.correcao?" · "+esc(it.correcao):""} <code>${esc(it.prova)}</code></div>`};
   if(F){const f=F.ficha,[n,cl]=ESTADOS[f.estado.valor];
     h+=`<div><h4>O que faz</h4><div>${esc(f.faz)}</div></div>
-      <div><h4>Estado</h4><span class="etq ${cl}">${n}</span> ${esc(f.estado.motivo)}<div class="afirma" style="border:0">${prova(f.estado.prova)}</div></div>`;
-    if(f.e_disparado_por.length)h+=`<div><h4>É acionado por</h4>${f.e_disparado_por.map(x=>`<div class="afirma"><a data-id="${esc(x.origem)}" class="link">${esc(x.origem)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div></div>`).join("")}</div>`;
-    if(f.dispara.length)h+=`<div><h4>Aciona</h4>${f.dispara.map(x=>`<div class="afirma"><a data-id="${esc(x.alvo)}" class="link">${esc(x.alvo)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div></div>`).join("")}</div>`;
-    if(f.riscos.length)h+=`<div><h4>Riscos</h4>${f.riscos.map(x=>`<div class="afirma"><b>${esc(x.risco)}</b> ${esc(x.efeito)}<div class="meta">${prova(x.prova)}</div></div>`).join("")}</div>`;
-    h+=`<div><h4>Afirmações e provas</h4>${f.afirmacoes.map(x=>`<div class="afirma">${esc(x.texto)}<div class="meta"><span class="etq ${x.rotulo==="fato"?"verde":"amarela"}">${x.rotulo==="fato"?"fato":"inferência"}</span>${prova(x.prova)}</div></div>`).join("")}</div>`;
+      <div><h4>Estado</h4><span class="etq ${cl}">${n}</span> ${esc(f.estado.motivo)}<div class="afirma" style="border:0">${prova(f.estado.prova)}</div>
+      ${AU?`<div class="ver-aud ${AU.auditoria.estado.veredito}"><b>Auditor: ${VERED[AU.auditoria.estado.veredito][0]}</b>${AU.auditoria.estado.veredito!=="confirmado"?" · deveria ser "+esc((ESTADOS[AU.auditoria.estado.valor_correto]||[AU.auditoria.estado.valor_correto])[0]):""} · ${esc(AU.auditoria.estado.motivo)} <code>${esc(AU.auditoria.estado.prova)}</code></div>`:""}</div>`;
+    if(f.e_disparado_por.length)h+=`<div><h4>É acionado por</h4>${f.e_disparado_por.map((x,i)=>`<div class="afirma"><a data-id="${esc(x.origem)}" class="link">${esc(x.origem)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div>${ver("e_disparado_por",i)}</div>`).join("")}</div>`;
+    if(f.dispara.length)h+=`<div><h4>Aciona</h4>${f.dispara.map((x,i)=>`<div class="afirma"><a data-id="${esc(x.alvo)}" class="link">${esc(x.alvo)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div>${ver("dispara",i)}</div>`).join("")}</div>`;
+    if(f.riscos.length)h+=`<div><h4>Riscos</h4>${f.riscos.map((x,i)=>`<div class="afirma"><b>${esc(x.risco)}</b> ${esc(x.efeito)}<div class="meta">${prova(x.prova)}</div>${ver("riscos",i)}</div>`).join("")}</div>`;
+    h+=`<div><h4>Afirmações e provas</h4>${f.afirmacoes.map((x,i)=>`<div class="afirma">${esc(x.texto)}<div class="meta"><span class="etq ${x.rotulo==="fato"?"verde":"amarela"}">${x.rotulo==="fato"?"fato":"inferência"}</span>${prova(x.prova)}</div>${ver("afirmacoes",i)}</div>`).join("")}</div>`;
     if(f.duvidas.length)h+=`<div><h4>Dúvidas do cartógrafo</h4>${f.duvidas.map(x=>`<div class="afirma">${esc(x)}</div>`).join("")}</div>`;
     if(F.conferencia_mecanica.ids_desconhecidos.length)h+=`<div><h4>IDs que não existem no inventário</h4>${F.conferencia_mecanica.ids_desconhecidos.map(x=>`<code>${esc(x)}</code>`).join(" ")}</div>`;
+    if(AU&&AU.auditoria.faltou.length)h+=`<div><h4>O que o auditor diz que faltou</h4>${AU.auditoria.faltou.map(x=>`<div class="afirma">${esc(x.texto)}<div class="meta"><code>${esc(x.prova)}</code></div></div>`).join("")}</div>`;
+    if(d.auditoria&&d.auditoria.desatualizada)h+=`<div class="cinza">Há uma auditoria de uma versão anterior desta ficha; ela não vale mais.</div>`;
+    if(AU)h+=`<div class="fraco" style="font-size:12px">Auditada por ${esc(E.modelos[AU.modelo]||AU.modelo)} em ${new Date(AU.escrita_em).toLocaleString("pt-BR")}${AU.herdada_de?", herdada da rodada "+esc(AU.herdada_de):""}.</div>`;
     h+=`<div class="fraco" style="font-size:12px">Ficha escrita por ${esc(E.modelos[F.modelo]||F.modelo)} em ${new Date(F.escrita_em).toLocaleString("pt-BR")}; ${fmt(F.uso.input_tokens)} tokens lidos e ${fmt(F.uso.output_tokens)} escritos.</div>`;
   }else h+=`<div class="cinza">${o.origem==="referenciado_no_codigo"?"Citado no código, mas a definição só vem com a foto do banco.":"Ainda sem ficha da IA nesta rodada."}</div>`;
   if(d.avisos.length)h+=`<div><h4>Avisos mecânicos</h4>${d.avisos.map(a=>`<div class="afirma">${esc(a.tipo)}<div class="meta">${esc(a.prova||(a.provas||[]).join(", ")||a.nota||"")}</div></div>`).join("")}</div>`;
@@ -437,14 +531,18 @@ function alerta(e){const el=$("faixa");el.className="faixa amarela";el.textConte
 function selOpcao(grupo,v){[...$(grupo).children].forEach(c=>c.classList.toggle("sel",c.dataset.v===v))}
 $("o-quanto").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;quanto=o.dataset.v;selOpcao("o-quanto",quanto);prever()};
 $("o-modelo").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;modelo=o.dataset.v;selOpcao("o-modelo",modelo);prever()};
-$("b-cart").onclick=async()=>{
+function abrirPasse(p){passe=p;const P=PASSES[p];$("dc-titulo").textContent=P.titulo;$("dc-texto").textContent=P.texto;$("dc-am").textContent="Amostra de "+P.amostra;
+  quanto="amostra";selOpcao("o-quanto","amostra");abrirDialogo()}
+$("b-cart").onclick=()=>abrirPasse("cartografo");
+$("b-aud").onclick=()=>abrirPasse("auditor");
+async function abrirDialogo(){
   modelo=modelo||E.modelo_padrao;
   $("o-modelo").innerHTML=Object.entries(E.modelos).map(([m,n])=>`<div class="opcao${m===modelo?" sel":""}" data-v="${esc(m)}"><b>${esc(n)}</b><span>${m.includes("haiku")?"o mais barato, fichas mais simples":m.includes("sonnet")?"o equilíbrio recomendado":"o mais caprichado e o mais caro"}</span></div>`).join("");
   $("d-erro").textContent="";$("d-cart").showModal();estimativas={};prever();
 };
 async function prever(){
-  const am=quanto==="amostra"?12:0,k=String(am);$("previsto").textContent="Calculando…";$("d-ok").disabled=true;
-  try{estimativas[k]=estimativas[k]||await api("/api/estimar?rodada="+encodeURIComponent(E.rodada.nome)+(am?"&amostra="+am:""));
+  const am=quanto==="amostra"?PASSES[passe].amostra:0,k=passe+am;$("previsto").textContent="Calculando…";$("d-ok").disabled=true;
+  try{estimativas[k]=estimativas[k]||await api(PASSES[passe].estimar+"?rodada="+encodeURIComponent(E.rodada.nome)+(am?"&amostra="+am:""));
     const e=estimativas[k],modo=quanto==="lote"?"lote":"direto",v=e.por_modelo[modelo][modo];
     $("previsto").innerHTML=`<span class="cinza">${fmt(e.objetos)} objetos · ${fmt(Math.round(e.tokens_entrada/1000))} mil tokens lidos · estimativa</span><br><b>${usd(v)}</b> <span class="cinza">com ${esc(e.por_modelo[modelo].nome)}, ${modo==="lote"?"em lote":"direto"}</span>`;
     const t=$("teto");if(!t.value||Number(t.value)<v)t.value=Math.max(0.5,Math.ceil(v*1.2*2)/2);
@@ -455,9 +553,28 @@ $("d-cancelar").onclick=()=>$("d-cart").close();
 $("d-ok").onclick=async()=>{
   const teto=Number($("teto").value),v=Number($("previsto").dataset.v||0);
   if(!(teto>=v)){$("d-erro").textContent=`O teto precisa cobrir a estimativa de ${usd(v)}.`;return}
-  try{await post("/api/cartografo",{rodada:E.rodada.nome,modelo,modo:quanto==="lote"?"lote":"direto",amostra:quanto==="amostra"?12:null,teto_usd:teto});$("d-cart").close();atualizar()}
+  try{await post(PASSES[passe].rodar,{rodada:E.rodada.nome,modelo,modo:quanto==="lote"?"lote":"direto",amostra:quanto==="amostra"?PASSES[passe].amostra:null,teto_usd:teto});$("d-cart").close();atualizar()}
   catch(e){$("d-erro").textContent=e.message}
 };
+$("b-rast").onclick=()=>{
+  modeloRs=modeloRs||E.modelo_padrao;const F=E.rodada.fluxos||[],primeiro=F.find(f=>!f.feito)||F[0];
+  $("rs-fluxos").innerHTML=F.map(f=>`<label><input type="checkbox" value="${esc(f.id)}"${primeiro&&f.id===primeiro.id?" checked":""}><span>${esc(f.titulo)}${f.feito?' <span class="cinza">(já rastreado; roda de novo)</span>':""}</span></label>`).join("");
+  $("rs-modelo").innerHTML=Object.entries(E.modelos).map(([m,n])=>`<div class="opcao${m===modeloRs?" sel":""}" data-v="${esc(m)}"><b>${esc(n)}</b><span>${m.includes("haiku")?"barato, se perde em fluxo longo":m.includes("sonnet")?"o equilíbrio recomendado":"o mais caprichado e o mais caro"}</span></div>`).join("");
+  $("rs-erro").textContent="";$("d-rast").showModal();preverRs()};
+const fluxosEscolhidos=()=>[...$("rs-fluxos").querySelectorAll("input:checked")].map(i=>i.value);
+$("rs-fluxos").onchange=preverRs;
+$("rs-modelo").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;modeloRs=o.dataset.v;selOpcao("rs-modelo",modeloRs);preverRs()};
+async function preverRs(){
+  const fl=fluxosEscolhidos();$("rs-ok").disabled=!fl.length;if(!fl.length){$("rs-previsto").textContent="Escolha ao menos um fluxo.";return}
+  try{const e=await api("/api/estimar_rastreador?fluxos="+encodeURIComponent(fl.join(","))),v=e.por_modelo[modeloRs];
+    $("rs-previsto").innerHTML=`<span class="cinza">${fl.length} fluxo${fl.length>1?"s":""} · faixa estimada, depende de quanto código cada um pede para abrir</span><br><b>${usd(v.baixo)} a ${usd(v.alto)}</b> <span class="cinza">com ${esc(v.nome)}</span>`;
+    const t=$("rs-teto");if(!t.value||Number(t.value)<v.baixo)t.value=Math.max(1,Math.ceil(v.alto*2)/2);$("rs-previsto").dataset.v=v.baixo}
+  catch(e){$("rs-erro").textContent=e.message}
+}
+$("rs-cancelar").onclick=()=>$("d-rast").close();
+$("rs-ok").onclick=async()=>{const teto=Number($("rs-teto").value);
+  try{await post("/api/rastreador",{rodada:E.rodada.nome,modelo:modeloRs,fluxos:fluxosEscolhidos(),teto_usd:teto});$("d-rast").close();atualizar()}
+  catch(e){$("rs-erro").textContent=e.message}};
 $("b-repo").onclick=()=>{$("repo-c").value=E.repositorio;$("r-erro").textContent="";$("d-repo").showModal()};
 $("r-cancelar").onclick=()=>$("d-repo").close();
 $("r-ok").onclick=async()=>{try{await post("/api/repositorio",{caminho:$("repo-c").value});$("d-repo").close();atualizar()}catch(e){$("r-erro").textContent=e.message}};

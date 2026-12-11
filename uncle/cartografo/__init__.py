@@ -212,27 +212,32 @@ def estimar(inv: dict, repo: Path, sistema_txt: str, tipos: list[str], ids: list
 RE_PROVA = re.compile(r"^(?P<arq>[^:\s]+):(?P<ini>\d+)(?:-(?P<fim>\d+))?$")
 
 
+def prova_valida(p: str, inv: dict, repo: Path, linhas_cache: dict) -> bool:
+    """Prova no formato caminho:linha, caminho:ini-fim ou catalogo:<id>, apontando para algo que existe."""
+    p = (p or "").strip()
+    if p.startswith("catalogo:"):
+        o = inv["objetos"].get(p[9:])
+        return bool(o and o.get("origem") == "catalogo_do_banco")
+    m = RE_PROVA.match(p)
+    if not m:
+        return False
+    arq = m["arq"]
+    if arq not in linhas_cache:
+        try:
+            linhas_cache[arq] = (repo / arq).read_text(encoding="utf-8", errors="replace").count("\n") + 1
+        except OSError:
+            linhas_cache[arq] = 0
+    n = linhas_cache[arq]
+    ini, fim = int(m["ini"]), int(m["fim"] or m["ini"])
+    return 1 <= ini <= fim <= n
+
+
 def conferir(ficha: dict, inv: dict, repo: Path, linhas_cache: dict) -> dict:
     """Confere, sem IA, se cada prova aponta para um arquivo e linha que existem e se cada ID existe."""
     objetos = inv["objetos"]
 
     def prova_ok(p: str) -> bool:
-        p = (p or "").strip()
-        if p.startswith("catalogo:"):
-            o = objetos.get(p[9:])
-            return bool(o and o.get("origem") == "catalogo_do_banco")
-        m = RE_PROVA.match(p)
-        if not m:
-            return False
-        arq = m["arq"]
-        if arq not in linhas_cache:
-            try:
-                linhas_cache[arq] = (repo / arq).read_text(encoding="utf-8", errors="replace").count("\n") + 1
-            except OSError:
-                linhas_cache[arq] = 0
-        n = linhas_cache[arq]
-        ini, fim = int(m["ini"]), int(m["fim"] or m["ini"])
-        return 1 <= ini <= fim <= n
+        return prova_valida(p, inv, repo, linhas_cache)
 
     def id_ok(i: str) -> bool:
         return i.startswith("externo:") or i in objetos
@@ -248,7 +253,20 @@ def conferir(ficha: dict, inv: dict, repo: Path, linhas_cache: dict) -> dict:
 # ---------- a rodada ----------
 
 class Cartografo:
-    """Roda o cartógrafo sobre uma rodada (pasta com inventario.json) e grava uma ficha por objeto."""
+    """Roda o cartógrafo sobre uma rodada (pasta com inventario.json) e grava uma ficha por objeto.
+
+    Também é o molde das outras passadas por objeto (o auditor herda daqui e troca NOME, DIR, ESTADO_ARQ,
+    pedido e guardar)."""
+
+    NOME = "cartógrafo"
+    DIR = "fichas"
+    ESTADO_ARQ = "cartografo.json"
+
+    def pedido(self, oid: str, indice: dict, modelo: str) -> dict:
+        return parametros(modelo, contexto(oid, self.inv, self.repo, self.sistema_txt, indice))
+
+    def guardar(self, oid: str, resultado: dict, uso: dict, modelo: str, lote: bool, cache: dict) -> dict:
+        return self._guardar_ficha(oid, resultado, uso, modelo, lote, cache)
 
     def __init__(self, pasta: Path, repo: Path, sistema_txt: str, cliente, eventos=None):
         self.pasta = pasta
@@ -257,9 +275,9 @@ class Cartografo:
         self.cliente = cliente
         self.eventos = eventos or (lambda tipo, texto: None)
         self.inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
-        self.dir_fichas = pasta / "fichas"
+        self.dir_fichas = pasta / self.DIR
         self.dir_fichas.mkdir(exist_ok=True)
-        self.arq_estado = pasta / "cartografo.json"
+        self.arq_estado = pasta / self.ESTADO_ARQ
         self.trava = threading.Lock()
         self.parar = threading.Event()
         self.estado = self._ler_estado()
@@ -298,7 +316,7 @@ class Cartografo:
             e = self.estado
             e["tokens_entrada"] = e.get("tokens_entrada", 0) + uso.get("input_tokens", 0)
             e["tokens_saida"] = e.get("tokens_saida", 0) + uso.get("output_tokens", 0)
-            e["custo_usd"] = round(e.get("custo_usd", 0.0) + precos.custo(modelo, uso.get("input_tokens", 0), uso.get("output_tokens", 0), lote), 4)
+            e["custo_usd"] = round(e.get("custo_usd", 0.0) + precos.custo_uso(modelo, uso, lote), 4)
             if falha:
                 e["falhas"] = e.get("falhas", 0) + 1
             else:
@@ -328,16 +346,16 @@ class Cartografo:
                 return
             if self.estado.get("custo_usd", 0) >= teto_usd:
                 self.parar.set()
-                self.eventos("aviso", f"teto de US$ {teto_usd:.2f} alcançado; o cartógrafo parou")
+                self.eventos("aviso", f"teto de US$ {teto_usd:.2f} alcançado; o {self.NOME} parou")
                 return
             if ao_objeto:
                 ao_objeto(oid)
             try:
-                msg = self.cliente.mensagem(parametros(modelo, contexto(oid, self.inv, self.repo, self.sistema_txt, indice)))
+                msg = self.cliente.mensagem(self.pedido(oid, indice, modelo))
                 if msg.get("stop_reason") == "max_tokens":
                     raise Cortada(msg.get("usage", {}))
                 ficha = json.loads(self._texto(msg))
-                conf = self._guardar_ficha(oid, ficha, msg.get("usage", {}), modelo, False, cache)
+                conf = self.guardar(oid, ficha, msg.get("usage", {}), modelo, False, cache)
                 self._somar(msg.get("usage", {}), modelo, False, conf)
             except Exception as e:  # uma falha não derruba a rodada; o uso de resposta cortada entra no custo
                 self._somar(getattr(e, "uso", None) or {}, modelo, False, None, falha=str(e))
@@ -351,8 +369,7 @@ class Cartografo:
 
     def enviar_lote(self, ids: list[str], modelo: str) -> str:
         indice = indexar(self.inv)
-        pedidos = [{"custom_id": chave_objeto(oid), "params": parametros(modelo, contexto(oid, self.inv, self.repo, self.sistema_txt, indice))}
-                   for oid in ids]
+        pedidos = [{"custom_id": chave_objeto(oid), "params": self.pedido(oid, indice, modelo)} for oid in ids]
         r = self.cliente.criar_lote(pedidos)
         self.estado.update({"lote_id": r["id"], "lote_situacao": r.get("processing_status"),
                             "mapa_ids": {chave_objeto(o): o for o in ids}})
@@ -390,7 +407,7 @@ class Cartografo:
                 if msg.get("stop_reason") == "max_tokens":
                     raise Cortada(msg.get("usage", {}))
                 ficha = json.loads(self._texto(msg))
-                conf = self._guardar_ficha(oid, ficha, msg.get("usage", {}), modelo, True, cache)
+                conf = self.guardar(oid, ficha, msg.get("usage", {}), modelo, True, cache)
                 self._somar(msg.get("usage", {}), modelo, True, conf)
             except Exception as e:
                 self._somar(msg.get("usage", {}), modelo, True, None, falha=str(e))

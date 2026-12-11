@@ -2,7 +2,7 @@
 
 Mapeador de arquitetura de sistemas da Fluzzer. Ele lê um sistema inteiro (o código do repositório e a foto do banco) e mantém um mapa vivo de tudo o que existe: cada tabela, gatilho, função do banco, função do servidor, rotina agendada, tela e componente, com o que cada peça faz, quem chama quem, se está ligada, desligada, quebrada ou sem uso, e a prova de cada afirmação (arquivo e linha, ou consulta e hora). O primeiro sistema mapeado é o Trilo CRM.
 
-**Versão atual:** 0.1.0, de 11/12/2026. **Estado:** instalador e ícone no Windows, painel ao vivo, inventário sem IA, cartógrafo pela API (direto ou em lote, com estimativa e teto de gasto), conferência mecânica das provas e cobertura. O auditor, o rastreador e as visões geradas vêm nas próximas versões ([roteiro](docs/roteiro.md)).
+**Versão atual:** 0.2.0, de 11/12/2026. **Estado:** instalador e ícone no Windows, painel ao vivo, inventário sem IA, as três passadas com IA pela API (cartógrafo e auditor direto ou em lote; rastreador com ferramentas, por fluxo), todas com estimativa e teto de gasto, conferência mecânica das provas, herança entre rodadas e cobertura. As visões geradas vêm na 0.3 ([roteiro](docs/roteiro.md)).
 
 ## Por que existe
 

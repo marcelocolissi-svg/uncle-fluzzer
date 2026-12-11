@@ -9,3 +9,4 @@ Cada decisão de arquitetura é um registro curto: contexto, decisão, consequê
 | [0003](0003-painel-na-linha-do-isaac.md) | Painel local na linha do Isaac, aberto pelo ícone, só com a biblioteca padrão | aceita em 11/12 |
 | [0004](0004-escopo-da-ia-e-conferencia-das-provas.md) | O que recebe ficha da IA e a conferência mecânica das provas | aceita em 11/12 |
 | [0005](0005-foto-do-banco-fora-do-lovable.md) | Foto do banco gerada pelo conector do banco, conferida por md5, guardada fora do repositório do Trilo até decisão | aceita em 11/12 |
+| [0006](0006-auditor-e-rastreador.md) | Auditor por ficha (veredito e prova por item, vale só para a ficha que leu) e rastreador com ferramentas pela API, cache e teto, por fluxo de negócio | aceita em 11/12 |
