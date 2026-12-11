@@ -1,5 +1,13 @@
 # Histórico
 
+## 0.1.2, 11/12/2026
+- Primeira amostra real (12 objetos, Sonnet 5.5): 8 fichas com todas as 128 provas conferindo e 4 cortadas no limite de 4.000 tokens de saída. O limite subiu para 16.000 e o pedido pede listas enxutas.
+- Resposta cortada agora entra no custo: a primeira amostra mostrou US$ 0,30 sem contar as 4 cortadas.
+- O contexto de cada objeto traz a definição, na foto do banco, das peças ligadas a ele (função do gatilho, gatilhos da função, resumo das tabelas).
+- Código gerado por ferramenta (`integrations/supabase/types.ts`, `.d.ts`) fica com a ficha mecânica.
+- Painel: cartão "Próximo passo" no topo, com o botão da ação, e aviso quando uma tarefa começa e termina.
+- Estimativa com 2.500 tokens de saída por ficha (a amostra real deu 2.140).
+
 ## 0.1.1, 11/12/2026
 - Lê a foto do banco do Trilo no formato do montador (tabelas, views, funções inteiras, gatilhos, rotinas, buckets, publicações), procurando primeiro no repositório do Trilo e depois em `fotos/trilo/` (ADR 0005).
 - Ligações que só o banco mostra entram no mapa com a prova `catalogo:<id>`: gatilho que vigia tabela e dispara função, função que chama função, grava e lê tabela, rotina do pg_cron que agenda função ou função do servidor, e pg_net.

@@ -57,6 +57,8 @@ def repo_sintetico(r: Path):
     (r / "src/pages").mkdir(parents=True)
     (r / "src/pages/Inicio.tsx").write_text('supabase.functions.invoke("ola");\n')
     (r / "src/pages/Inicio.test.tsx").write_text('test("x", () => {});\n')
+    (r / "src/integrations/supabase").mkdir(parents=True)
+    (r / "src/integrations/supabase/types.ts").write_text('export type X = 1;\n')
 
 
 def main() -> None:
@@ -100,6 +102,17 @@ def main() -> None:
         assert cob["com_ficha"] == 4 and cob["percentual"] == 100.0 and cob["prova_ruim"] == 1
         assert cob["por_tipo"]["teste"]["mecanica"] == 1
         assert not cob["fecha"] and "foto do banco ausente" in cob["por_que_nao_fecha"]
+
+        # resposta cortada: vira falha, mas o uso entra no custo
+        class Cortador(Falso):
+            def mensagem(self, params):
+                return {"content": [{"type": "text", "text": "{"}], "stop_reason": "max_tokens", "usage": {"input_tokens": 500, "output_tokens": 16000}}
+        import shutil
+        shutil.rmtree(pasta / "fichas")
+        c4 = Cartografo(pasta, r, "T", Cortador(inv))
+        c4.iniciar(ids[:1], "claude-sonnet-5-5", "direto", 5.0)
+        c4.rodar_direto(ids[:1], "claude-sonnet-5-5", 5.0)
+        assert c4.estado["falhas"] == 1 and c4.estado["tokens_saida"] == 16000 and c4.estado["custo_usd"] > 0.16
 
         # teto: com teto zero o direto não gasta nada
         c3 = Cartografo(pasta, r, "T", Falso(inv))

@@ -137,6 +137,14 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
 .erro{color:#FCA5A5;font-size:13px;margin-top:10px;min-height:18px}
 .acoes{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
 .vazio{color:var(--apoio);font-size:14px;padding:18px 0}
+.proximo{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,rgba(167,139,250,.14),rgba(167,139,250,.04));border:1px solid rgba(167,139,250,.4);border-radius:16px;padding:16px 22px}
+.proximo .seta{font:700 13px var(--t);letter-spacing:.06em;text-transform:uppercase;color:var(--marca2);white-space:nowrap}
+.proximo .txt{flex:1;font-size:15px}.proximo .txt b{font-weight:600}
+.proximo.rodando{background:linear-gradient(90deg,rgba(251,191,36,.14),rgba(251,191,36,.03));border-color:rgba(251,191,36,.45)}
+.proximo.rodando .seta{color:#FCD34D}
+.aviso-fim{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(140%);transition:transform .3s;z-index:30;background:#16202B;border:1px solid var(--linha2);border-radius:14px;padding:14px 20px;font-size:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:min(720px,92vw)}
+.aviso-fim.ver{transform:translateX(-50%) translateY(0)}
+.aviso-fim.ok{border-color:rgba(52,211,153,.5)}.aviso-fim.ruim{border-color:rgba(251,191,36,.55)}
 @media (max-width:1000px){header.topo,main{padding-left:16px;padding-right:16px}.passos{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -158,6 +166,7 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
 </header>
 <div class="faixa" id="faixa"></div>
 <main>
+  <div class="proximo" id="proximo"><span class="seta" id="prox-r">Próximo passo</span><span class="txt" id="prox-t">Carregando…</span><button class="primario" id="prox-b" style="display:none"></button></div>
   <div class="linha">
     <section class="card rodada">
       <div class="cab"><h2 id="r-titulo">Rodada</h2><span class="etq cinza2" id="r-commit">sem rodada</span><span class="esp"></span><span class="cinza" id="r-tarefa"></span></div>
@@ -209,6 +218,7 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
   </div>
 </main>
 
+<div class="aviso-fim" id="aviso-fim"></div>
 <aside class="gaveta" id="gaveta" aria-label="Ficha do objeto"><header><h3 id="g-titulo"></h3><button id="g-fechar">Fechar</button></header><div class="corpo" id="g-corpo"></div></aside>
 
 <dialog id="d-cart">
@@ -282,8 +292,32 @@ function desenhar(){
   $("b-inv").disabled=!!T;$("b-cart").disabled=!!T||!R||!E.chave_api;
   const C=R&&R.cartografo;
   $("b-parar").style.display=T&&T.nome.startsWith("cartógrafo")?"":"none";
-  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();
+  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();proximo(R,T,C);fimDeTarefa(T);
   if(R&&(!objetos.length||objetos._rodada!==R.nome||(C&&C.situacao==="rodando")||T))carregarObjetos(R.nome);
+}
+let tarefaAntes=null,avisoTimer=null;
+function fimDeTarefa(T){
+  const nome=T?T.nome:null;
+  if(nome&&nome!==tarefaAntes)mostrarAviso("Começou: "+nome+". Acompanhe no cartão da rodada.","");
+  if(!nome&&tarefaAntes){const ult=E.eventos[E.eventos.length-1];mostrarAviso("Terminou: "+(ult?ult.texto:tarefaAntes),ult&&ult.tipo==="feita"?"ok":"ruim")}
+  tarefaAntes=nome;
+}
+function mostrarAviso(t,cl){const a=$("aviso-fim");a.textContent=t;a.className="aviso-fim ver "+cl;clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>a.className="aviso-fim "+cl,9000)}
+function proximo(R,T,C){
+  const el=$("proximo"),b=$("prox-b");let t="",acao=null,rot="Próximo passo";el.className="proximo";
+  if(T){el.className="proximo rodando";rot="Rodando agora";
+    t=T.nome.startsWith("cartógrafo")?`<b>${esc(T.nome)}</b>: ${C?fmt(C.feitos+C.falhas)+" de "+fmt(C.total)+" feitos, "+usd(C.custo_usd)+" gastos até agora":"começando"}${T.detalhe?" · "+esc(T.detalhe):""}. Pode deixar a janela aberta ou fechada; o Uncle continua.`
+      :`<b>${esc(T.nome)}</b>${T.detalhe?": "+esc(T.detalhe):""}. Costuma levar poucos segundos.`}
+  else if(!E.chave_api)t="Falta a variável <b>ANTHROPIC_API_KEY</b> no Windows. O inventário funciona sem ela; o cartógrafo não.";
+  else if(!R){t="Ainda não há rodada. Clique em <b>Atualizar e inventariar</b>: baixa o Trilo e monta o mapa, sem IA e sem custo.";acao=["Atualizar e inventariar","b-inv"]}
+  else if(R.clone_andou){t="O Trilo mudou desde esta rodada. Clique em <b>Atualizar e inventariar</b> antes do cartógrafo.";acao=["Atualizar e inventariar","b-inv"]}
+  else if(!C){t="Mapa pronto, sem fichas ainda. Rode a <b>amostra de 12</b> no cartógrafo para conferir a qualidade antes de rodar tudo (cerca de US$ 0,60).";acao=["Rodar o cartógrafo","b-cart"]}
+  else if(C.situacao==="rodando"&&C.modo==="lote"){rot="Esperando";t=`O lote está na Anthropic (${esc(C.lote_situacao||"enviado")}). Pode fechar e desligar; ao abrir de novo, o Uncle recolhe as fichas.`}
+  else if(C.falhas>0){t=`A última leva teve <b>${fmt(C.falhas)} falha${C.falhas>1?"s":""}</b> (veja em Acontecimentos). Rodar o cartógrafo de novo refaz só o que ficou sem ficha.`;acao=["Rodar de novo","b-cart"]}
+  else if(R.cobertura.com_ficha<R.cobertura.obrigatorios){t=`${fmt(R.cobertura.com_ficha)} de ${fmt(R.cobertura.obrigatorios)} fichas prontas. Confira algumas no <b>Mapa</b> (filtro Com ficha) e, se estiverem boas, rode <b>Tudo em lote</b>, pela metade do preço.`;acao=["Rodar o cartógrafo","b-cart"]}
+  else t="Todas as fichas obrigatórias estão prontas. O próximo passo é o auditor, na versão 0.2.";
+  $("prox-r").textContent=rot;$("prox-t").innerHTML=t;
+  if(acao&&!$(acao[1]).disabled){b.style.display="";b.textContent=acao[0];b.onclick=()=>$(acao[1]).click()}else b.style.display="none";
 }
 function nomeRodada(r){const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d)(\d\d)(\d\d)/.exec(r);if(!m)return r;return new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}
 function relogio(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+"h":"")+String(m).padStart(h?2:1,"0")+"min"+String(x).padStart(2,"0")+"s"}

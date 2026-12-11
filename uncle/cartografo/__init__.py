@@ -20,11 +20,18 @@ from pathlib import Path
 from .. import precos
 
 LIMITE_CONTEXTO = 180_000  # caracteres; perto de 55 mil tokens, longe da faixa cara do Haiku
-MAX_SAIDA = 4000
-SAIDA_ESTIMADA = 1500  # tokens por ficha, para a estimativa (a média real aparece no painel)
+MAX_SAIDA = 16000  # 4000 cortou as peças grandes na primeira amostra real (11/12)
+SAIDA_ESTIMADA = 2500  # tokens por ficha, para a estimativa; a amostra real de 11/12 deu 2.140 em média
 CARACTERES_POR_TOKEN = 3.0  # conservador para código com português
 
 ESTADOS = ["ligado", "desligado", "quebrado", "sem_uso", "desconhecido"]
+
+
+class Cortada(Exception):
+    """Resposta cortada no limite de tokens: guarda o uso, porque o pedido foi cobrado mesmo assim."""
+    def __init__(self, uso: dict):
+        super().__init__("resposta cortada no limite de tokens")
+        self.uso = uso
 
 ESQUEMA = {
     "type": "object",
@@ -69,7 +76,9 @@ chamada por webhook externo ou rotina do banco: sem a foto do banco no contexto,
 5. Em "alvo" e "origem", use os IDs exatos que aparecem no contexto (por exemplo "tabela.deals" ou "servidor.ai-reply"). \
 Para algo fora do sistema use "externo:<nome>" (por exemplo "externo:Zernio" ou "externo:API da Anthropic").
 6. "faz" tem de uma a três frases, para quem não programa entender. Riscos só os que o código mostra, com o efeito no \
-lead ou na operação. Português do Brasil, frases inteiras, sem travessão."""
+lead ou na operação. Português do Brasil, frases inteiras, sem travessão.
+7. Seja enxuto, mesmo em objeto grande: no máximo 12 afirmações, 6 riscos, 10 itens em "dispara", 10 em \
+"e_disparado_por" e 5 dúvidas, escolhendo os mais importantes. Cada texto com no máximo duas frases."""
 
 
 def chave_objeto(oid: str) -> str:
@@ -107,6 +116,26 @@ def contexto(oid: str, inv: dict, repo: Path, sistema_txt: str, indice: dict | N
         partes.append("# Foto do banco\nAusente nesta rodada: gatilhos, rotinas, políticas e funções do banco não estão no contexto.")
     if o.get("dados"):
         partes.append(f"# Definição na foto do banco (prova: catalogo:{oid})\n" + json.dumps(o["dados"], ensure_ascii=False, indent=1)[:60_000])
+    vizinhos = []
+    for a in chegam + saem:
+        outro = a["de"] if a["para"] == oid else a["para"]
+        v = inv["objetos"].get(outro)
+        if v and v.get("dados") and outro not in vizinhos and outro != oid:
+            vizinhos.append(outro)
+    if vizinhos:
+        ordem = {"funcao_banco": 0, "gatilho": 1, "rotina": 2, "view": 3}
+        vizinhos.sort(key=lambda v: ordem.get(inv["objetos"][v]["tipo"], 9))
+        trechos = []
+        for vid in vizinhos[:12]:
+            d = inv["objetos"][vid]["dados"]
+            if inv["objetos"][vid]["tipo"] == "tabela":
+                texto = ("colunas: " + ", ".join(f'{c["nome"]} {c["tipo"]}' for c in d.get("colunas") or [])
+                         + f'\ngatilhos: {", ".join(d.get("gatilhos") or []) or "nenhum"}; RLS: {d.get("rls")}; linhas: {d.get("linhas")}')
+            else:
+                texto = d.get("definicao") or ("\n\n".join(x.get("definicao") or "" for x in d.get("sobrecargas", [])) if d.get("sobrecargas") else "") \
+                    or json.dumps(d, ensure_ascii=False)
+            trechos.append(f"## {vid} (prova: catalogo:{vid})\n{texto[:5000]}" + ("\n[corte]" if len(texto) > 5000 else ""))
+        partes.append("# Definições, na foto do banco, das peças ligadas a esta\n" + "\n\n".join(trechos))
     usado = sum(len(p) for p in partes)
     for arq in o.get("arquivos", []):
         caminho = repo / arq["caminho"]
@@ -136,9 +165,17 @@ def indexar(inv: dict) -> dict:
     return {"saem": saem, "chegam": chegam}
 
 
+GERADOS = ("integrations/supabase/types.ts", ".d.ts")  # código gerado por ferramenta: ficha mecânica
+
+
+def precisa_ia(o: dict, tipos: list[str]) -> bool:
+    if o["tipo"] not in tipos or o.get("origem") == "referenciado_no_codigo":
+        return False
+    return not any(a["caminho"].endswith(GERADOS) for a in o.get("arquivos", []))
+
+
 def alvos_com_ia(inv: dict, tipos: list[str]) -> list[str]:
-    return [oid for oid, o in inv["objetos"].items()
-            if o["tipo"] in tipos and o.get("origem") != "referenciado_no_codigo"]
+    return [oid for oid, o in inv["objetos"].items() if precisa_ia(o, tipos)]
 
 
 def parametros(modelo: str, texto: str) -> dict:
@@ -163,7 +200,7 @@ def estimar(inv: dict, repo: Path, sistema_txt: str, tipos: list[str], ids: list
                       "direto": round(precos.custo(m, entrada, saida, False), 2)}
                   for m, p in precos.MODELOS.items()}
     return {"objetos": len(ids), "tokens_entrada": entrada, "tokens_saida": saida, "por_modelo": por_modelo,
-            "nota": "estimativa conservadora (3 caracteres por token, 1.500 tokens de saída por ficha)"}
+            "nota": "estimativa conservadora (3 caracteres por token, 2.500 tokens de saída por ficha)"}
 
 
 # ---------- conferência mecânica das provas ----------
@@ -293,12 +330,12 @@ class Cartografo:
             try:
                 msg = self.cliente.mensagem(parametros(modelo, contexto(oid, self.inv, self.repo, self.sistema_txt, indice)))
                 if msg.get("stop_reason") == "max_tokens":
-                    raise ValueError("resposta cortada no limite de tokens")
+                    raise Cortada(msg.get("usage", {}))
                 ficha = json.loads(self._texto(msg))
                 conf = self._guardar_ficha(oid, ficha, msg.get("usage", {}), modelo, False, cache)
                 self._somar(msg.get("usage", {}), modelo, False, conf)
-            except Exception as e:  # uma falha não derruba a rodada
-                self._somar(getattr(e, "uso", {}), modelo, False, None, falha=str(e))
+            except Exception as e:  # uma falha não derruba a rodada; o uso de resposta cortada entra no custo
+                self._somar(getattr(e, "uso", None) or {}, modelo, False, None, falha=str(e))
                 self.eventos("falha", f"{oid}: {str(e)[:200]}")
 
         with ThreadPoolExecutor(max_workers=paralelo) as ex:
@@ -346,7 +383,7 @@ class Cartografo:
             msg = res["message"]
             try:
                 if msg.get("stop_reason") == "max_tokens":
-                    raise ValueError("resposta cortada no limite de tokens")
+                    raise Cortada(msg.get("usage", {}))
                 ficha = json.loads(self._texto(msg))
                 conf = self._guardar_ficha(oid, ficha, msg.get("usage", {}), modelo, True, cache)
                 self._somar(msg.get("usage", {}), modelo, True, conf)

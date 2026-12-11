@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import VERSAO, anthropic_api, cobertura, config, inventario, precos
-from .cartografo import Cartografo, alvos_com_ia, chave_objeto, estimar
+from .cartografo import Cartografo, alvos_com_ia, chave_objeto, estimar, precisa_ia
 
 
 def repo_da_rodada(inv: dict, s) -> Path:
@@ -229,7 +229,7 @@ class Estado:
             fx = fichas.get(oid)
             saida.append({"id": oid, "tipo": o["tipo"], "linhas": o.get("linhas", 0), "entra": n_in.get(oid, 0), "sai": n_out.get(oid, 0),
                           "classe": ("esperando_banco" if o.get("origem") == "referenciado_no_codigo"
-                                     else "mecanica" if o["tipo"] not in s.tipos_com_ia else "ficha" if fx else "sem_ficha"),
+                                     else "mecanica" if not precisa_ia(o, s.tipos_com_ia) else "ficha" if fx else "sem_ficha"),
                           "estado": fx[0] if fx else None, "prova_ok": fx[1] if fx else None})
         return saida
 

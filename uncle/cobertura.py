@@ -6,6 +6,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from .cartografo import precisa_ia
+
 
 def medir(pasta: Path, tipos_com_ia: list[str]) -> dict:
     inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
@@ -23,7 +25,7 @@ def medir(pasta: Path, tipos_com_ia: list[str]) -> dict:
         if o.get("origem") == "referenciado_no_codigo":
             # sem foto, espera a foto; com foto, é referência sem definição (aviso mecânico), e não trava a rodada
             c["esperando_banco" if inv["banco"]["estado"] != "lido" else "sem_definicao"] += 1
-        elif o["tipo"] not in tipos_com_ia:
+        elif not precisa_ia(o, tipos_com_ia):
             c["mecanica"] += 1
         elif oid in fichas:
             c["com_ficha"] += 1
