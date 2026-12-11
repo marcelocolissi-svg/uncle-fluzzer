@@ -2,7 +2,7 @@
 
 Mapeador de arquitetura de sistemas da Fluzzer. Ele lê um sistema inteiro (o código do repositório e a foto do banco) e mantém um mapa vivo de tudo o que existe: cada tabela, gatilho, função do banco, função do servidor, rotina agendada, tela e componente, com o que cada peça faz, quem chama quem, se está ligada, desligada, quebrada ou sem uso, e a prova de cada afirmação (arquivo e linha, ou consulta e hora). O primeiro sistema mapeado é o Trilo CRM.
 
-**Versão atual:** 0.0.1, de 11/12/2026. **Estado:** o inventário mecânico (sem IA) roda; as passadas com IA, o painel e a rodada agendada vêm nas próximas versões ([roteiro](docs/roteiro.md)).
+**Versão atual:** 0.1.0, de 11/12/2026. **Estado:** instalador e ícone no Windows, painel ao vivo, inventário sem IA, cartógrafo pela API (direto ou em lote, com estimativa e teto de gasto), conferência mecânica das provas e cobertura. O auditor, o rastreador e as visões geradas vêm nas próximas versões ([roteiro](docs/roteiro.md)).
 
 ## Por que existe
 
@@ -15,13 +15,19 @@ Em 10/12/2026, auditando o Trilo, a gente descobriu que 40 dos 67 contatos que c
 3. **Catálogo como fonte única.** As fichas formam um catálogo estruturado com ID estável por objeto. As páginas legíveis, as visões C4 e os diagramas são gerados dele, nunca escritos à mão.
 4. **Rodadas por diferença.** Depois da primeira rodada completa, cada rodada lê só o que mudou e publica um relatório do que mudou.
 
-## Usar agora (0.0.1)
+## Usar (0.1)
+
+No Windows: dois cliques em `Uncle - instalar.bat` uma vez e, depois, o ícone **Uncle Fluzzer** ([operação](docs/operacao/instalar-e-usar.md)). O painel faz o inventário (sem IA, sem custo) e roda o cartógrafo com a estimativa na frente e um teto em dólares; a primeira rodada recomendada é uma amostra de 12 objetos.
+
+Pela linha de comando, para quem desenvolve:
 
 ```
+python -m uncle servir
 python -m uncle inventario trilo --repositorio CAMINHO_DO_CLONE_DO_TRILO
+python -m uncle estimar trilo --amostra 12
 ```
 
-Sai em `saida/trilo/<data>/` um `inventario.json` (objetos, ligações com prova e avisos) e um `inventario.md` legível. Nada sai da máquina e nenhuma IA é chamada.
+Nada sai da máquina sem o cartógrafo, e o cartógrafo só manda à API da Anthropic o código e a estrutura do sistema.
 
 ## Documentação
 
@@ -32,6 +38,7 @@ Sai em `saida/trilo/<data>/` um `inventario.json` (objetos, ligações com prova
 | As decisões e por quê | [Decisões](docs/decisoes/README.md) |
 | O que vem nas próximas versões | [Roteiro](docs/roteiro.md) |
 | Como instalar e usar no Windows | [Operação](docs/operacao/instalar-e-usar.md) |
+| Como é a tela | [Design do painel](docs/design/painel.md) |
 
 ## Regras
 

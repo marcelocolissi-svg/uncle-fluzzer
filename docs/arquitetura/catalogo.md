@@ -22,11 +22,18 @@ Cada ligação tem `de`, `para`, `tipo` e `prova` (arquivo e linha). Tipos do in
 
 ## Ficha (a partir da 0.1)
 
-Cada objeto ganha uma ficha com:
+Cada objeto com ficha de IA ([ADR 0004](../decisoes/0004-escopo-da-ia-e-conferencia-das-provas.md)) ganha um arquivo em `fichas/` com o registro:
 
-- `faz`: o que o objeto faz, em uma a três frases;
-- `estado`: `ligado`, `desligado`, `quebrado`, `sem_uso` ou `desconhecido`, com o motivo;
-- `dispara` e `e_disparado_por`: ligações que só a leitura encontra (por exemplo, um gatilho que chama uma função que grava em outra tabela);
-- `riscos`: o que pode dar errado e o efeito no lead ou na operação;
-- `afirmacoes`: cada frase acima com a sua prova e o rótulo (fato, inferência);
-- `conferencia`: o resultado do auditor para cada afirmação (confirmada, corrigida, sem prova).
+- `id`, `modelo`, `lote`, `escrita_em` e `uso` (tokens lidos e escritos);
+- `ficha`, no esquema que a API devolve (`uncle/cartografo/__init__.py`, `ESQUEMA`):
+  - `faz`: o que o objeto faz, em uma a três frases;
+  - `estado`: `ligado`, `desligado`, `quebrado`, `sem_uso` ou `desconhecido`, com motivo e prova;
+  - `dispara` e `e_disparado_por`: ligações que só a leitura encontra, cada uma com prova;
+  - `riscos`: risco, efeito no lead ou na operação, e prova;
+  - `afirmacoes`: cada frase com prova e rótulo (`fato` ou `inferencia`);
+  - `duvidas`: o que faltou no contexto;
+- `conferencia_mecanica`: provas que não apontam para arquivo e linha existentes e IDs que não existem no inventário.
+
+Formato de prova: `caminho/do/arquivo.ts:123`, `caminho/do/arquivo.ts:120-140` ou `catalogo:<id>`. Coisa fora do sistema vira `externo:<nome>`.
+
+Na 0.2 o auditor acrescenta `conferencia`: o resultado de cada afirmação (confirmada, corrigida, sem prova).

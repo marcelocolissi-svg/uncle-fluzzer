@@ -9,12 +9,12 @@ Separar o que é mecânico do que é interpretação. O mecânico (listar, ligar
 | Peça | O que faz | Versão |
 |---|---|---|
 | Inventário | Lista todos os objetos do repositório e da foto do banco e as ligações literais entre eles, com arquivo e linha | 0.0 |
-| Cobertura | Compara o inventário com as fichas; rodada que deixa objeto sem ficha não fecha | 0.1 |
-| Cartógrafo | Escreve a ficha de cada objeto (o que faz, quem chama, o que dispara, estado, prova) | 0.1 |
+| Cobertura | Compara o inventário com as fichas; rodada que deixa objeto sem ficha não fecha | 0.1, feito |
+| Cartógrafo | Escreve a ficha de cada objeto (o que faz, quem chama, o que dispara, estado, prova) pela API, direto ou em lote, e cada prova passa por conferência mecânica | 0.1, feito |
 | Auditor | Outro agente, sem ver o raciocínio do cartógrafo, confere cada afirmação na fonte | 0.2 |
 | Rastreador | Percorre os fluxos de negócio de ponta a ponta e aponta o passo sem dono ou desligado | 0.2 |
 | Gerador de visões | Gera do catálogo as páginas, as visões C4, o grafo de chamadas e os fluxos | 0.3 |
-| Painel | Janela local com a rodada ao vivo, o mapa navegável, as divergências e o custo | 0.1 a 0.3 |
+| Painel | Janela local com a rodada ao vivo, o mapa navegável, as divergências e o custo | 0.1 (rodada, cobertura, mapa e fichas), 0.2 e 0.3 |
 | Agenda | Rodada por mudança no repositório e uma por noite para o banco | 0.4 |
 
 ## Fontes de um sistema
@@ -24,7 +24,7 @@ Separar o que é mecânico do que é interpretação. O mecânico (listar, ligar
 
 ## Saídas
 
-- `saida/<sistema>/<rodada>/` na máquina: inventário, fichas, divergências e relatório da rodada.
+- `saida/<sistema>/<rodada>/` na máquina: `inventario.json` e `inventario.md`, `fichas/` (uma por objeto), `cartografo.json` (modelo, modo, custo, lote) e, na 0.2, divergências e relatório da rodada.
 - O mapa publicado (catálogo e visões geradas) vai para o repositório do sistema mapeado, em `docs/arquitetura/mapa/`, por pedido de junção.
 - Uma cópia do resumo vai para o vault, na operação do sistema.
 

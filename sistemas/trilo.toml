@@ -1,7 +1,11 @@
 # Trilo CRM (projeto do Lovable 0572e973), repositório remix-of-remix-of-subido-flow-crm.
 titulo = "Trilo CRM"
-# Caminho do clone local do repositório do Trilo. Pode ser sobrescrito com --repositorio.
-repositorio = "../trilo"
+descricao = """CRM com atendente de IA no WhatsApp (a Júlia), feito no Lovable: frente em React (src/), \
+funções do servidor em Deno no Supabase (supabase/functions/), banco Postgres do Supabase com políticas de acesso \
+por organização, rotinas agendadas no pg_cron e mensagens do WhatsApp pelo Zernio."""
+# O Uncle clona o repositório em repos/trilo (dentro da pasta dele) quando ninguém indicou outro clone.
+# Para usar outro clone, escolha a pasta no painel ou rode com --repositorio.
+remoto = "https://github.com/marcelocolissi-svg/remix-of-remix-of-subido-flow-crm.git"
 pasta_funcoes = "supabase/functions"
 pasta_compartilhada = "_shared"
 pasta_frente = "src"

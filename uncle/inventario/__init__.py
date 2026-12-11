@@ -43,6 +43,7 @@ def montar(sistema: Sistema) -> dict:
         "sistema": sistema.nome,
         "titulo": sistema.titulo,
         "commit": _commit(sistema.repositorio),
+        "repositorio": str(sistema.repositorio),
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "banco": {k: v for k, v in bd.items() if k != "objetos"},
         "contagem": dict(sorted(Counter(o["tipo"] for o in objetos.values()

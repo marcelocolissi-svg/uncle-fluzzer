@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Uncle Fluzzer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/uncle.ico">
+<style>
+@font-face{font-family:Inter;src:url(/fontes/inter-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Inter;src:url(/fontes/inter-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:Inter;src:url(/fontes/inter-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Space Grotesk";src:url(/fontes/space-grotesk-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Space Grotesk";src:url(/fontes/space-grotesk-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Space Grotesk";src:url(/fontes/space-grotesk-700.woff2) format("woff2");font-weight:700}
+:root{--chao:#0B0F14;--topo:#0E131A;--painel:#121821;--fundo2:#0E131A;--linha:#1F2A38;--linha2:#233041;--texto:#E6EDF3;--apoio:#8B98A7;--fraco:#6B7785;
+  --marca:#A78BFA;--marca2:#C4B5FD;--agora:#FBBF24;--feito:#34D399;--espera:#60A5FA;--falha:#F87171;--pausa:#FB923C;--vazio:#233041;
+  --t:"Space Grotesk",Inter,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--chao);color:var(--texto);font:14px/1.45 Inter,system-ui,sans-serif}
+button{font:600 13px Inter,sans-serif;cursor:pointer;color:var(--texto);background:transparent;border:1px solid var(--linha2);border-radius:9px;padding:8px 13px}
+button:hover:not(:disabled){border-color:var(--marca);color:var(--marca2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+.cinza{color:var(--apoio)}.fraco{color:var(--fraco)}
+code{font:12px ui-monospace,Consolas,monospace;color:#B6C2CF;background:#18202B;border-radius:5px;padding:1px 5px}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+@keyframes pulso-a{0%{box-shadow:0 0 0 0 rgba(251,191,36,.6)}70%{box-shadow:0 0 0 9px rgba(251,191,36,0)}100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}}
+.bola{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;background:#4B5563}
+.bola.ok{background:var(--feito)}.bola.vivo{background:var(--feito);animation:pulso 2s infinite}
+.bola.rodando{background:var(--agora);animation:pulso-a 1.6s infinite}.bola.espera{background:var(--espera)}
+.bola.pausa{background:var(--pausa)}.bola.fora{background:var(--falha)}
+
+header.topo{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 36px;border-bottom:1px solid #1C2633;background:var(--topo);position:sticky;top:0;z-index:5}
+.marca{display:flex;align-items:center;gap:12px}
+.marca b{font:700 24px var(--t);letter-spacing:-.02em}.marca b span{color:var(--marca)}
+.versao{font-size:12px;color:var(--apoio);border:1px solid var(--linha2);border-radius:999px;padding:3px 9px}
+select{background:var(--painel);color:var(--texto);border:1px solid var(--linha2);border-radius:9px;padding:8px 10px;font:600 13px Inter,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--painel);border:1px solid var(--linha2);border-radius:999px;padding:7px 13px 7px 11px;font:500 13px Inter,sans-serif}
+.chip b{font-weight:600}
+.esp{flex:1}
+.vivo-pill{display:flex;align-items:center;gap:8px;background:rgba(52,211,153,.12);color:#6EE7B7;border-radius:999px;padding:7px 13px;font:600 12px Inter,sans-serif;letter-spacing:.06em}
+.vivo-pill.ruim{background:rgba(248,113,113,.12);color:#FCA5A5}
+.faixa{display:none;padding:12px 36px;font-size:14px;border-bottom:1px solid}
+.faixa.amarela{display:block;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.35);color:#FDE68A}
+
+main{max-width:1400px;margin:0 auto;padding:26px 36px 60px;display:flex;flex-direction:column;gap:22px}
+.linha{display:flex;flex-wrap:wrap;gap:22px}
+.card{background:var(--painel);border:1px solid var(--linha);border-radius:16px;padding:22px 24px;min-width:0}
+.card h2{margin:0;font:700 20px var(--t);letter-spacing:-.01em}
+.rot{font:600 12px Inter,sans-serif;color:var(--apoio);letter-spacing:.06em;text-transform:uppercase}
+.cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.etq{font-size:12px;border-radius:999px;padding:3px 10px;white-space:nowrap;background:rgba(167,139,250,.14);color:var(--marca2)}
+.etq.verde{background:rgba(52,211,153,.13);color:#6EE7B7}.etq.amarela{background:rgba(251,191,36,.13);color:#FCD34D}
+.etq.vermelha{background:rgba(248,113,113,.13);color:#FCA5A5}.etq.azul{background:rgba(96,165,250,.13);color:#93C5FD}
+.etq.cinza2{background:transparent;border:1px solid var(--linha2);color:var(--apoio)}
+.caixa{background:var(--fundo2);border-radius:12px;padding:12px 14px}
+.caixa .rot{text-transform:none;letter-spacing:0;font-weight:500}
+.n1{font:700 26px/1.2 var(--t);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.grade{display:grid;gap:10px}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.primario{background:var(--marca);color:#0B0F14;border-color:var(--marca)}.primario:hover:not(:disabled){color:#0B0F14;background:var(--marca2)}
+.perigo:hover:not(:disabled){border-color:var(--falha);color:#FCA5A5}
+
+/* passos da rodada */
+.passos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 18px}
+.passo{background:var(--fundo2);border:1px solid #1C2633;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.passo .topo-p{display:flex;align-items:center;gap:8px;font:600 14px var(--t)}
+.passo .sub{font-size:12px;color:var(--apoio)}
+.passo.feito{border-color:rgba(52,211,153,.35)}.passo.agora{border-color:rgba(251,191,36,.5)}.passo.depois{opacity:.55}
+.botoes{display:flex;flex-wrap:wrap;gap:10px}
+
+.rodada{flex:999 1 700px}
+.cob{flex:1 1 380px}
+.anel-linha{display:flex;align-items:center;gap:22px}
+.tipos{display:flex;flex-direction:column;gap:7px;margin-top:16px;max-height:330px;overflow:auto;padding-right:4px}
+.tl{display:grid;grid-template-columns:130px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
+.tl .nome{color:#B6C2CF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pilha{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--vazio)}
+.pilha i{display:block;height:100%}
+.tl .num{text-align:right;color:var(--apoio);font-variant-numeric:tabular-nums}
+.legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--apoio)}
+.legenda span{display:flex;align-items:center;gap:6px}.legenda i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+.cart .barra{height:16px;background:var(--linha);border-radius:999px;overflow:hidden;position:relative;margin:10px 0 14px}
+.cart .barra i{position:absolute;inset:0 auto 0 0;background:var(--agora);border-radius:999px;transition:width 1s linear}
+.cart .titulo{font:700 30px/1.1 var(--t);letter-spacing:-.02em}
+.cart .titulo span{color:var(--agora)}
+.atual{background:var(--fundo2);border-radius:12px;padding:11px 14px;font-size:13px;color:#B6C2CF;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* mapa */
+.mapa{flex:999 1 760px}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.filtros input{flex:1 1 240px;background:var(--fundo2);color:var(--texto);border:1px solid var(--linha2);border-radius:9px;padding:8px 11px;font:500 13px Inter,sans-serif}
+.lista{display:flex;flex-direction:column;max-height:640px;overflow:auto}
+.obj{display:grid;grid-template-columns:14px minmax(0,1fr) 170px 70px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid #1C2633;font-size:13px;cursor:pointer;border-radius:6px}
+.obj:hover{background:#161E29}
+.obj .id{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obj .id b{font-weight:600}
+.obj .n{text-align:right;color:var(--apoio);font-variant-numeric:tabular-nums}
+.marcador{width:10px;height:10px;border-radius:3px;background:var(--vazio)}
+.m-ligado{background:var(--feito)}.m-desligado{background:var(--pausa)}.m-quebrado{background:var(--falha)}.m-sem_uso{background:#94A3B8}
+.m-desconhecido{background:var(--espera)}.m-mecanica{background:#334155}.m-esperando_banco{background:transparent;border:1px dashed var(--espera)}
+.m-sem_ficha{background:transparent;border:1px solid var(--fraco)}
+
+.lateral{flex:1 1 380px;display:flex;flex-direction:column;gap:22px}
+.aviso{padding:9px 0;border-top:1px solid #1C2633;font-size:13px}
+.aviso b{font-weight:600}
+.feed{display:flex;flex-direction:column;max-height:420px;overflow:auto}
+.ev{display:grid;grid-template-columns:48px 70px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #1C2633;font-size:13px}
+.ev time{color:var(--fraco);font-variant-numeric:tabular-nums}
+.tipo{justify-self:start;align-self:start;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:1px 7px}
+.tipo.feita{background:rgba(52,211,153,.14);color:#6EE7B7}.tipo.aviso{background:rgba(251,191,36,.14);color:#FCD34D}
+.tipo.falha{background:rgba(248,113,113,.14);color:#FCA5A5}.tipo.outro{background:rgba(96,165,250,.14);color:#93C5FD}
+
+/* gaveta */
+.gaveta{position:fixed;top:0;right:0;bottom:0;width:min(640px,96vw);background:var(--painel);border-left:1px solid var(--linha);transform:translateX(100%);transition:transform .25s;z-index:20;display:flex;flex-direction:column}
+.gaveta.aberta{transform:none}
+.gaveta header{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--linha)}
+.gaveta header h3{margin:0;font:700 18px var(--t);word-break:break-all}.gaveta header button{margin-left:auto;flex:none}
+.gaveta .corpo{padding:16px 22px 40px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.gaveta h4{margin:0 0 6px;font:600 13px Inter,sans-serif;color:var(--apoio);letter-spacing:.06em;text-transform:uppercase}
+.afirma{padding:8px 0;border-top:1px solid #1C2633;font-size:13px}
+.afirma .meta{font-size:12px;color:var(--apoio);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ok-p{color:#6EE7B7}.ruim-p{color:#FCA5A5}
+.lig{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid #1C2633;font-size:12px}
+.lig a{color:var(--marca2);cursor:pointer;text-decoration:none;word-break:break-all}.lig a:hover{text-decoration:underline}
+dialog{background:var(--painel);color:var(--texto);border:1px solid var(--linha2);border-radius:16px;padding:22px 24px;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 6px;font:700 20px var(--t)}
+dialog label{display:block;font-size:13px;color:var(--apoio);margin:14px 0 6px}
+dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto);border:1px solid var(--linha2);border-radius:9px;padding:9px 11px;font:500 14px Inter,sans-serif}
+.opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opcao{border:1px solid var(--linha2);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--fundo2)}
+.opcao b{display:block;font:600 14px var(--t)}.opcao span{font-size:12px;color:var(--apoio)}
+.opcao.sel{border-color:var(--marca);background:rgba(167,139,250,.1)}
+.previsto{margin-top:14px;font-size:14px}.previsto b{font:700 22px var(--t)}
+.erro{color:#FCA5A5;font-size:13px;margin-top:10px;min-height:18px}
+.acoes{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.vazio{color:var(--apoio);font-size:14px;padding:18px 0}
+@media (max-width:1000px){header.topo,main{padding-left:16px;padding-right:16px}.passos{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#A78BFA"/><path d="M11 8.5v10a6 6 0 0 0 12 0v-10" fill="none" stroke="#0B0F14" stroke-width="4.2" stroke-linecap="round"/></svg>
+    <b>Uncle <span>Fluzzer</span></b><span class="versao" id="versao">v0.1</span>
+  </div>
+  <select id="rodada-sel" title="Rodada"></select>
+  <div class="chips">
+    <div class="chip" id="c-repo"><span class="bola"></span><b>Repositório</b><span class="cinza" id="c-repo-t">…</span></div>
+    <div class="chip" id="c-banco"><span class="bola"></span><b>Foto do banco</b><span class="cinza" id="c-banco-t">…</span></div>
+    <div class="chip" id="c-chave"><span class="bola"></span><b>Chave da API</b><span class="cinza" id="c-chave-t">…</span></div>
+  </div>
+  <div class="esp"></div>
+  <div class="vivo-pill" id="vivo"><span class="bola vivo" id="vivo-b"></span><span id="vivo-t">AO VIVO</span></div>
+  <button class="perigo" id="b-desligar" title="Para o servidor do Uncle. Fechar a janela não desliga nada.">Desligar</button>
+</header>
+<div class="faixa" id="faixa"></div>
+<main>
+  <div class="linha">
+    <section class="card rodada">
+      <div class="cab"><h2 id="r-titulo">Rodada</h2><span class="etq cinza2" id="r-commit">sem rodada</span><span class="esp"></span><span class="cinza" id="r-tarefa"></span></div>
+      <div class="passos" id="passos"></div>
+      <div class="botoes">
+        <button class="primario" id="b-inv">Atualizar e inventariar</button>
+        <button id="b-cart">Rodar o cartógrafo</button>
+        <button id="b-parar" style="display:none" class="perigo">Parar o cartógrafo</button>
+        <button id="b-repo">Escolher outro clone</button>
+      </div>
+      <div class="cart" id="cart" style="margin-top:20px"></div>
+    </section>
+    <section class="card cob">
+      <div class="cab"><h2>Cobertura</h2><span class="esp"></span><span class="etq" id="cob-fecha">…</span></div>
+      <div class="anel-linha">
+        <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" stroke="#1F2A38" stroke-width="12" fill="none"/>
+          <circle id="anel" cx="66" cy="66" r="56" stroke="#34D399" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="351.9" stroke-dashoffset="351.9" transform="rotate(-90 66 66)" style="transition:stroke-dashoffset 1s"/>
+          <text x="66" y="62" text-anchor="middle" fill="#E6EDF3" font-family="Space Grotesk" font-weight="700" font-size="28" id="anel-t">0%</text>
+          <text x="66" y="84" text-anchor="middle" fill="#8B98A7" font-family="Inter" font-size="12">com ficha</text></svg>
+        <div class="grade" style="flex:1">
+          <div class="caixa"><div class="rot">Fichas obrigatórias</div><div class="n1" id="cob-n">0 de 0</div></div>
+          <div class="caixa"><div class="rot">Esperando a foto do banco</div><div class="n1" id="cob-esp">0</div></div>
+        </div>
+      </div>
+      <div class="cinza" id="cob-pq" style="font-size:13px;margin-top:12px"></div>
+      <div class="tipos" id="tipos"></div>
+      <div class="legenda"><span><i style="background:var(--feito)"></i>com ficha</span><span><i style="background:var(--falha)"></i>prova a conferir</span>
+        <span><i style="background:#475569"></i>sem ficha</span><span><i style="background:#334155;opacity:.6"></i>ficha mecânica</span><span><i style="background:var(--espera)"></i>esperando o banco</span></div>
+    </section>
+  </div>
+
+  <div class="linha">
+    <section class="card mapa">
+      <div class="cab"><h2>Mapa</h2><span class="cinza" id="m-cont"></span><span class="esp"></span></div>
+      <div class="filtros">
+        <input id="busca" placeholder="Buscar pelo nome (por exemplo ai-reply, deals, useReports)">
+        <select id="f-tipo"><option value="">Todos os tipos</option></select>
+        <select id="f-classe"><option value="">Todas as situações</option><option value="ficha">Com ficha</option><option value="sem_ficha">Sem ficha</option>
+          <option value="prova">Prova a conferir</option><option value="mecanica">Ficha mecânica</option><option value="esperando_banco">Esperando o banco</option>
+          <option value="e:ligado">Ligado</option><option value="e:desligado">Desligado</option><option value="e:quebrado">Quebrado</option><option value="e:sem_uso">Sem uso</option><option value="e:desconhecido">Desconhecido</option></select>
+      </div>
+      <div class="obj" style="cursor:default;border-top:0;color:var(--fraco);font-size:12px"><span></span><span>Objeto</span><span>Situação</span><span class="n">Chegam</span><span class="n">Saem</span></div>
+      <div class="lista" id="lista"></div>
+    </section>
+    <div class="lateral">
+      <section class="card"><div class="cab"><h2>Avisos mecânicos</h2><span class="esp"></span><span class="etq amarela" id="av-n">0</span></div><div id="avisos"></div></section>
+      <section class="card"><div class="cab"><h2>Acontecimentos</h2></div><div class="feed" id="feed"></div></section>
+    </div>
+  </div>
+</main>
+
+<aside class="gaveta" id="gaveta" aria-label="Ficha do objeto"><header><h3 id="g-titulo"></h3><button id="g-fechar">Fechar</button></header><div class="corpo" id="g-corpo"></div></aside>
+
+<dialog id="d-cart">
+  <h3>Rodar o cartógrafo</h3>
+  <div class="cinza" style="font-size:13px">Cada objeto vira uma ficha escrita pela IA com prova de arquivo e linha, e cada prova é conferida pelo código antes de valer. Só os objetos ainda sem ficha entram.</div>
+  <label>Quanto rodar</label>
+  <div class="opcoes" id="o-quanto">
+    <div class="opcao sel" data-v="amostra"><b>Amostra de 12</b><span>um pouco de cada tipo, direto, para conferir a qualidade</span></div>
+    <div class="opcao" data-v="lote"><b>Tudo em lote</b><span>metade do preço; volta em até 24 h, quase sempre em menos de uma</span></div>
+    <div class="opcao" data-v="direto"><b>Tudo direto</b><span>preço cheio, acompanhando objeto a objeto</span></div>
+  </div>
+  <label>Modelo</label>
+  <div class="opcoes" id="o-modelo"></div>
+  <div class="previsto" id="previsto">Calculando…</div>
+  <label for="teto">Teto de gasto em dólares (o cartógrafo direto para sozinho ao chegar nele; o lote só sai se o teto cobrir a estimativa)</label>
+  <input id="teto" type="number" min="0" step="0.5" inputmode="decimal">
+  <div class="erro" id="d-erro"></div>
+  <div class="acoes"><button id="d-cancelar">Cancelar</button><button class="primario" id="d-ok" disabled>Rodar</button></div>
+</dialog>
+
+<dialog id="d-repo">
+  <h3>Clone do sistema</h3>
+  <div class="cinza" style="font-size:13px">Pasta de um clone do repositório que o Uncle deve ler. Sem escolha, ele usa o clone próprio, que o instalador baixa em <code>%LOCALAPPDATA%\UncleFluzzer\repos\trilo</code>, fora do OneDrive.</div>
+  <label for="repo-c">Caminho da pasta</label><input id="repo-c" placeholder="C:\Users\...\remix-of-remix-of-subido-flow-crm">
+  <div class="erro" id="r-erro"></div>
+  <div class="acoes"><button id="r-cancelar">Cancelar</button><button class="primario" id="r-ok">Usar esta pasta</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("pt-BR");
+const usd=n=>"US$ "+Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const NOMES={servidor:"Funções do servidor",compartilhado:"Módulos do servidor",tela:"Telas",componente:"Componentes",componente_base:"Componentes de base",
+  hook:"Hooks",contexto:"Contextos",lib:"Bibliotecas",integracao:"Integrações",config:"Configuração",teste:"Testes",migracao:"Migrações",
+  config_raiz:"Arquivos da raiz",arquivo:"Outros arquivos",tabela:"Tabelas",view:"Views",funcao_banco:"Funções do banco",gatilho:"Gatilhos",
+  politica:"Políticas",rotina:"Rotinas",bucket:"Buckets",tipo_banco:"Tipos do banco",publicacao:"Publicações",extensao:"Extensões",sequencia:"Sequências",
+  types:"Tipos",styles:"Estilos",frente_outro:"Frente, outros"};
+const ESTADOS={ligado:["Ligado","verde"],desligado:["Desligado","amarela"],quebrado:["Quebrado","vermelha"],sem_uso:["Sem uso","cinza2"],desconhecido:["Desconhecido","azul"]};
+const CLASSES={ficha:"com ficha",sem_ficha:"sem ficha",mecanica:"ficha mecânica",esperando_banco:"esperando o banco"};
+let E=null,rodadaSel="",objetos=[],ultimoOk=0,eventosVistos=0,quanto="amostra",modelo="",estimativas={};
+
+async function api(c,op){const r=await fetch(c,op);const j=await r.json();if(!r.ok)throw new Error(j.erro||r.statusText);return j}
+const post=(c,b)=>api(c,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});
+
+async function atualizar(){
+  try{E=await api("/api/estado"+(rodadaSel?"?rodada="+encodeURIComponent(rodadaSel):""));ultimoOk=Date.now();desenhar()}catch(e){}
+}
+function vivo(){const idade=(Date.now()-ultimoOk)/1000,el=$("vivo"),b=$("vivo-b");
+  if(ultimoOk&&idade<5){el.className="vivo-pill";b.className="bola vivo";$("vivo-t").textContent="AO VIVO · "+new Date(ultimoOk).toLocaleTimeString("pt-BR")}
+  else{el.className="vivo-pill ruim";b.className="bola fora";$("vivo-t").textContent="SEM RESPOSTA DO SERVIDOR"}}
+
+function chip(id,estado,texto){$(id).querySelector(".bola").className="bola "+estado;$(id+"-t").textContent=texto}
+function desenhar(){
+  $("versao").textContent="v"+E.versao;
+  const sel=$("rodada-sel"),atual=E.rodada?E.rodada.nome:"";
+  if(sel.options.length!==E.rodadas.length||sel.dataset.v!==E.rodadas.join()){sel.innerHTML=E.rodadas.map(r=>`<option value="${esc(r)}">Rodada de ${esc(nomeRodada(r))}</option>`).join("")||"<option>sem rodada</option>";sel.dataset.v=E.rodadas.join()}
+  sel.value=atual;
+  chip("c-repo",E.repositorio_existe?"ok":"pausa",E.repositorio_existe?(E.commit_clone?E.commit_clone.slice(0,8):"pasta sem Git"):"ainda não baixado");
+  const R=E.rodada;
+  chip("c-banco",R&&R.banco==="lido"?"ok":"pausa",R&&R.banco==="lido"?"lida":"ausente");
+  chip("c-chave",E.chave_api?"ok":"fora",E.chave_api?"definida":"ausente");
+  const f=$("faixa");let msg="";
+  if(!E.chave_api)msg="A variável ANTHROPIC_API_KEY não está definida nesta máquina. O inventário roda sem ela; o cartógrafo precisa dela.";
+  else if(R&&R.clone_andou)msg="O clone andou desde esta rodada (commit "+(E.commit_clone||"").slice(0,8)+"). Atualize e inventarie de novo antes do cartógrafo, para as provas apontarem para o código de agora.";
+  f.className=msg?"faixa amarela":"faixa";f.textContent=msg;
+
+  $("r-titulo").textContent=R?"Rodada de "+new Date(R.gerado_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"Nenhuma rodada ainda";
+  $("r-commit").textContent=R?("commit "+(R.commit||"?").slice(0,8)):"sem rodada";
+  const T=E.tarefa;$("r-tarefa").innerHTML=T?`<span class="bola rodando"></span> ${esc(T.nome)}${T.detalhe?" · "+esc(T.detalhe):""} · ${relogio(E.agora-T.inicio)}`:"";
+  $("b-inv").disabled=!!T;$("b-cart").disabled=!!T||!R||!E.chave_api;
+  const C=R&&R.cartografo;
+  $("b-parar").style.display=T&&T.nome.startsWith("cartógrafo")?"":"none";
+  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();
+  if(R&&(!objetos.length||objetos._rodada!==R.nome||(C&&C.situacao==="rodando")||T))carregarObjetos(R.nome);
+}
+function nomeRodada(r){const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d)(\d\d)(\d\d)/.exec(r);if(!m)return r;return new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}
+function relogio(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+"h":"")+String(m).padStart(h?2:1,"0")+"min"+String(x).padStart(2,"0")+"s"}
+function passos(R,T,C){
+  const cob=R?R.cobertura:null,inv=!!R,rodandoInv=T&&T.nome.startsWith("atualizar"),rodandoCart=T&&T.nome.startsWith("cartógrafo");
+  const L=[
+    ["Inventário",rodandoInv?"agora":inv?"feito":"",inv?`${fmt(Object.values(R.contagem).reduce((a,b)=>a+b,0))} objetos, ${fmt(R.arestas)} ligações`:"lista tudo sem IA"],
+    ["Cobertura",inv?(cob.fecha?"feito":"agora"):"",inv?`${cob.percentual}% das fichas obrigatórias`:"compara inventário e fichas"],
+    ["Cartógrafo",rodandoCart?"agora":C&&C.situacao==="concluido"&&cob&&cob.com_ficha>=cob.obrigatorios?"feito":C?"agora":"",C?`${fmt(C.feitos)} de ${fmt(C.total)} na última leva`:"escreve a ficha de cada objeto"],
+    ["Auditor","depois","confere cada afirmação (versão 0.2)"],
+    ["Rastreador","depois","segue os fluxos de ponta a ponta (0.2)"]];
+  $("passos").innerHTML=L.map(([n,s,sub])=>`<div class="passo ${s}"><div class="topo-p"><span class="bola ${s==="feito"?"ok":s==="agora"?"rodando":""}"></span>${n}</div><div class="sub">${esc(sub)}</div></div>`).join("");
+}
+function cartografo(C,T){
+  const el=$("cart");
+  if(!C){el.innerHTML=`<div class="cinza" style="font-size:13px">O cartógrafo ainda não rodou nesta rodada. Comece por uma amostra de 12 objetos para conferir a qualidade das fichas antes de rodar tudo.</div>`;return}
+  const pct=C.total?Math.round(100*(C.feitos+C.falhas)/C.total):0,nome=(E.modelos[C.modelo]||C.modelo);
+  const lote=C.modo==="lote"?`<div class="caixa"><div class="rot">Lote na Anthropic</div><div class="n1" style="font-size:18px">${esc(C.lote_situacao||"enviando")}</div></div>`:"";
+  el.innerHTML=`<div class="cab" style="margin-bottom:6px"><span class="rot">Cartógrafo · ${esc(nome)} · ${C.modo==="lote"?"lote, metade do preço":"direto"}</span><span class="esp"></span>
+    <span class="etq ${C.situacao==="concluido"?"verde":C.situacao==="rodando"?"amarela":"cinza2"}">${esc(C.situacao)}</span></div>
+    <div class="titulo"><span>${fmt(C.feitos)}</span> de ${fmt(C.total)} fichas</div>
+    <div class="barra"><i style="width:${pct}%"></i></div>
+    <div class="grade g4">
+      <div class="caixa"><div class="rot">Custo real</div><div class="n1">${usd(C.custo_usd)}</div><div class="cinza" style="font-size:12px">teto ${usd(C.teto_usd)}</div></div>
+      <div class="caixa"><div class="rot">Tokens</div><div class="n1">${fmt(Math.round((C.tokens_entrada+C.tokens_saida)/1000))} mil</div><div class="cinza" style="font-size:12px">${fmt(C.tokens_entrada)} lidos, ${fmt(C.tokens_saida)} escritos</div></div>
+      <div class="caixa"><div class="rot">Prova a conferir</div><div class="n1">${fmt(C.com_prova_ruim)}</div><div class="cinza" style="font-size:12px">falhas: ${fmt(C.falhas)}</div></div>
+      ${lote||`<div class="caixa"><div class="rot">Começou</div><div class="n1" style="font-size:18px">${new Date(C.inicio).toLocaleTimeString("pt-BR",{timeStyle:"short"})}</div></div>`}
+    </div>${T&&T.atual?`<div class="atual">Lendo agora: <b style="color:var(--agora)">${esc(T.atual)}</b></div>`:""}`;
+}
+function cobertura(R){
+  if(!R){$("tipos").innerHTML="";return}
+  const c=R.cobertura,pct=c.percentual;
+  $("anel").style.strokeDashoffset=351.9*(1-pct/100);$("anel-t").textContent=Math.round(pct)+"%";
+  $("cob-n").textContent=`${fmt(c.com_ficha)} de ${fmt(c.obrigatorios)}`;$("cob-esp").textContent=fmt(c.esperando_banco);
+  $("cob-fecha").className="etq "+(c.fecha?"verde":"amarela");$("cob-fecha").textContent=c.fecha?"rodada fechada":"rodada aberta";
+  $("cob-pq").textContent=c.fecha?"Todo objeto obrigatório tem ficha e a foto do banco foi lida.":"Não fecha porque: "+c.por_que_nao_fecha.join("; ")+".";
+  const linhas=Object.entries(c.por_tipo).map(([t,x])=>{const tot=(x.com_ficha||0)+(x.sem_ficha||0)+(x.mecanica||0)+(x.esperando_banco||0);return[t,x,tot]}).sort((a,b)=>b[2]-a[2]);
+  $("tipos").innerHTML=linhas.map(([t,x,tot])=>{const w=v=>(100*(v||0)/tot)+"%",bom=(x.com_ficha||0)-(x.prova_ruim||0);
+    return `<div class="tl"><span class="nome" title="${esc(t)}">${esc(NOMES[t]||t)}</span><span class="pilha"><i style="width:${w(bom)};background:var(--feito)"></i><i style="width:${w(x.prova_ruim)};background:var(--falha)"></i><i style="width:${w(x.sem_ficha)};background:#475569"></i><i style="width:${w(x.mecanica)};background:#334155;opacity:.6"></i><i style="width:${w(x.esperando_banco)};background:var(--espera)"></i></span><span class="num">${fmt(tot)}</span></div>`}).join("");
+}
+function avisos(R){
+  if(!R){$("avisos").innerHTML="";return}
+  const g={};R.avisos.forEach(a=>(g[a.tipo]=g[a.tipo]||[]).push(a));
+  const N={chamada_para_funcao_inexistente:"Chamada para função do servidor que não existe",import_sem_arquivo:"Import que não acha o arquivo",catalogo_do_banco_ausente:"Foto do banco ausente",
+    pasta_de_funcao_sem_index:"Pasta de função sem index.ts",modulo_compartilhado_sem_import:"Módulo do servidor que ninguém importa",referencia_sem_objeto_no_banco:"Citado no código e ausente no banco"};
+  let h=Object.entries(g).map(([t,l])=>`<div class="aviso"><b>${esc(N[t]||t)}</b> <span class="cinza">(${l.length})</span><div class="cinza" style="margin-top:4px">${l.slice(0,6).map(a=>`<code>${esc(a.alvo)}</code>`).join(" ")}${l.length>6?" …":""}</div></div>`).join("");
+  if(R.sem_chamador.length)h+=`<div class="aviso"><b>Função do servidor sem chamador no código</b> <span class="cinza">(${R.sem_chamador.length}; webhook ou rotina do banco podem chamá-las, e a foto do banco confirma)</span><div class="cinza" style="margin-top:4px">${R.sem_chamador.map(a=>`<code>${esc(a.replace("servidor.",""))}</code>`).join(" ")}</div></div>`;
+  $("avisos").innerHTML=h||`<div class="vazio">Nenhum aviso.</div>`;
+  $("av-n").textContent=fmt(Object.values(R.contagem_avisos||{}).reduce((a,b)=>a+b,0));
+}
+function feed(){
+  const ev=E.eventos.slice().reverse();
+  if(ev.length===eventosVistos&&$("feed").children.length)return;eventosVistos=ev.length;
+  $("feed").innerHTML=ev.map(e=>`<div class="ev"><time>${new Date(e.t*1000).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</time><span class="tipo ${esc(e.tipo)}">${{feita:"feito",aviso:"aviso",falha:"falha",outro:"info"}[e.tipo]||esc(e.tipo)}</span><span>${esc(e.texto)}</span></div>`).join("")||`<div class="vazio">Nada aconteceu ainda.</div>`;
+}
+
+let carregando=false;
+async function carregarObjetos(nome){
+  if(carregando)return;carregando=true;
+  try{const l=await api("/api/objetos?rodada="+encodeURIComponent(nome));objetos=l;objetos._rodada=nome;
+    const tipos=[...new Set(l.map(o=>o.tipo))].sort(),s=$("f-tipo"),v=s.value;
+    s.innerHTML=`<option value="">Todos os tipos</option>`+tipos.map(t=>`<option value="${esc(t)}">${esc(NOMES[t]||t)}</option>`).join("");s.value=v;lista()}
+  finally{carregando=false}
+}
+function lista(){
+  const b=$("busca").value.trim().toLowerCase(),t=$("f-tipo").value,c=$("f-classe").value;
+  const l=objetos.filter(o=>(!b||o.id.toLowerCase().includes(b))&&(!t||o.tipo===t)&&(!c||(c.startsWith("e:")?o.estado===c.slice(2):c==="prova"?o.prova_ok===false:o.classe===c)))
+    .sort((a,x)=>(x.entra+x.sai)-(a.entra+a.sai));
+  const citados=objetos.filter(o=>o.classe==="esperando_banco").length;$("m-cont").textContent=`${fmt(l.length)} de ${fmt(objetos.length)} objetos (${fmt(citados)} só citados no código, à espera da foto do banco)`;
+  $("lista").innerHTML=l.slice(0,400).map(o=>{const m=o.estado||o.classe,[n,cl]=o.estado?ESTADOS[o.estado]:[CLASSES[o.classe],"cinza2"];
+    return `<div class="obj" data-id="${esc(o.id)}"><span class="marcador m-${esc(m)}"></span><span class="id"><span class="fraco">${esc(o.tipo)}.</span><b>${esc(o.id.slice(o.tipo.length+1))}</b></span><span><span class="etq ${cl}">${esc(n)}</span>${o.prova_ok===false?' <span class="etq vermelha" title="prova a conferir">!</span>':""}</span><span class="n">${fmt(o.entra)}</span><span class="n">${fmt(o.sai)}</span></div>`}).join("")
+    +(l.length>400?`<div class="vazio">Mostrando 400; refine a busca.</div>`:"")+(l.length?"":`<div class="vazio">Nada com esses filtros.</div>`);
+}
+$("lista").addEventListener("click",e=>{const d=e.target.closest(".obj");if(d&&d.dataset.id)abrir(d.dataset.id)});
+["busca","f-tipo","f-classe"].forEach(i=>$(i).addEventListener("input",lista));
+
+async function abrir(id){
+  const d=await api(`/api/objeto?rodada=${encodeURIComponent(E.rodada.nome)}&id=${encodeURIComponent(id)}`);
+  $("g-titulo").textContent=id;
+  const F=d.ficha,o=d.objeto,ruins=new Set(F?F.conferencia_mecanica.provas_ruins:[]);
+  const prova=p=>`<code>${esc(p)}</code> ${ruins.has(p)?'<span class="ruim-p">prova não confere</span>':'<span class="ok-p">confere</span>'}`;
+  let h=`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Linhas</div><b>${fmt(o.linhas)}</b></div><div class="caixa"><div class="rot">Arquivos</div><b>${fmt((o.arquivos||[]).length)}</b></div></div>`;
+  if(F){const f=F.ficha,[n,cl]=ESTADOS[f.estado.valor];
+    h+=`<div><h4>O que faz</h4><div>${esc(f.faz)}</div></div>
+      <div><h4>Estado</h4><span class="etq ${cl}">${n}</span> ${esc(f.estado.motivo)}<div class="afirma" style="border:0">${prova(f.estado.prova)}</div></div>`;
+    if(f.e_disparado_por.length)h+=`<div><h4>É acionado por</h4>${f.e_disparado_por.map(x=>`<div class="afirma"><a data-id="${esc(x.origem)}" class="link">${esc(x.origem)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div></div>`).join("")}</div>`;
+    if(f.dispara.length)h+=`<div><h4>Aciona</h4>${f.dispara.map(x=>`<div class="afirma"><a data-id="${esc(x.alvo)}" class="link">${esc(x.alvo)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div></div>`).join("")}</div>`;
+    if(f.riscos.length)h+=`<div><h4>Riscos</h4>${f.riscos.map(x=>`<div class="afirma"><b>${esc(x.risco)}</b> ${esc(x.efeito)}<div class="meta">${prova(x.prova)}</div></div>`).join("")}</div>`;
+    h+=`<div><h4>Afirmações e provas</h4>${f.afirmacoes.map(x=>`<div class="afirma">${esc(x.texto)}<div class="meta"><span class="etq ${x.rotulo==="fato"?"verde":"amarela"}">${x.rotulo==="fato"?"fato":"inferência"}</span>${prova(x.prova)}</div></div>`).join("")}</div>`;
+    if(f.duvidas.length)h+=`<div><h4>Dúvidas do cartógrafo</h4>${f.duvidas.map(x=>`<div class="afirma">${esc(x)}</div>`).join("")}</div>`;
+    if(F.conferencia_mecanica.ids_desconhecidos.length)h+=`<div><h4>IDs que não existem no inventário</h4>${F.conferencia_mecanica.ids_desconhecidos.map(x=>`<code>${esc(x)}</code>`).join(" ")}</div>`;
+    h+=`<div class="fraco" style="font-size:12px">Ficha escrita por ${esc(E.modelos[F.modelo]||F.modelo)} em ${new Date(F.escrita_em).toLocaleString("pt-BR")}; ${fmt(F.uso.input_tokens)} tokens lidos e ${fmt(F.uso.output_tokens)} escritos.</div>`;
+  }else h+=`<div class="cinza">${o.origem==="referenciado_no_codigo"?"Citado no código, mas a definição só vem com a foto do banco.":"Ainda sem ficha da IA nesta rodada."}</div>`;
+  if(d.avisos.length)h+=`<div><h4>Avisos mecânicos</h4>${d.avisos.map(a=>`<div class="afirma">${esc(a.tipo)}<div class="meta">${esc(a.prova||(a.provas||[]).join(", ")||a.nota||"")}</div></div>`).join("")}</div>`;
+  const lig=(l,campo)=>{const g={};l.forEach(a=>{const k=a[campo]+"|"+a.tipo;(g[k]=g[k]||[]).push(a.prova)});return Object.entries(g).map(([k,p])=>{const[i,t]=k.split("|");return `<div class="lig"><span class="cinza">${esc(t)}</span><span><a data-id="${esc(i)}" class="link">${esc(i)}</a> <span class="fraco">${esc(p.slice(0,3).join(", "))}${p.length>3?" +"+(p.length-3):""}</span></span></div>`}).join("")};
+  h+=`<div><h4>Chegam aqui (${fmt(d.entra.length)})</h4>${lig(d.entra,"de")||'<div class="cinza">Ninguém no código.</div>'}</div><div><h4>Saem daqui (${fmt(d.sai.length)})</h4>${lig(d.sai,"para")||'<div class="cinza">Nada.</div>'}</div>`;
+  h+=`<div><h4>Arquivos</h4>${(o.arquivos||[]).map(a=>`<div class="lig"><span class="cinza">${fmt(a.linhas)} linhas</span><code>${esc(a.caminho)}</code></div>`).join("")||'<div class="cinza">Nenhum.</div>'}</div>`;
+  $("g-corpo").innerHTML=h;$("gaveta").classList.add("aberta");
+}
+$("g-corpo").addEventListener("click",e=>{const a=e.target.closest("a.link");if(a&&objetos.some(o=>o.id===a.dataset.id))abrir(a.dataset.id)});
+$("g-fechar").onclick=()=>$("gaveta").classList.remove("aberta");
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("gaveta").classList.remove("aberta")});
+
+$("rodada-sel").onchange=e=>{rodadaSel=e.target.value;objetos=[];atualizar()};
+$("b-inv").onclick=async()=>{try{await post("/api/inventario");rodadaSel="";atualizar()}catch(e){alerta(e)}};
+$("b-parar").onclick=async()=>{await post("/api/parar");atualizar()};
+$("b-desligar").onclick=async()=>{if(!confirm("Desligar o Uncle? Um lote já enviado continua na Anthropic e é recolhido quando o Uncle abrir de novo."))return;await post("/api/desligar");};
+function alerta(e){const el=$("faixa");el.className="faixa amarela";el.textContent=e.message||e}
+
+// diálogo do cartógrafo
+function selOpcao(grupo,v){[...$(grupo).children].forEach(c=>c.classList.toggle("sel",c.dataset.v===v))}
+$("o-quanto").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;quanto=o.dataset.v;selOpcao("o-quanto",quanto);prever()};
+$("o-modelo").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;modelo=o.dataset.v;selOpcao("o-modelo",modelo);prever()};
+$("b-cart").onclick=async()=>{
+  modelo=modelo||E.modelo_padrao;
+  $("o-modelo").innerHTML=Object.entries(E.modelos).map(([m,n])=>`<div class="opcao${m===modelo?" sel":""}" data-v="${esc(m)}"><b>${esc(n)}</b><span>${m.includes("haiku")?"o mais barato, fichas mais simples":m.includes("sonnet")?"o equilíbrio recomendado":"o mais caprichado e o mais caro"}</span></div>`).join("");
+  $("d-erro").textContent="";$("d-cart").showModal();estimativas={};prever();
+};
+async function prever(){
+  const am=quanto==="amostra"?12:0,k=String(am);$("previsto").textContent="Calculando…";$("d-ok").disabled=true;
+  try{estimativas[k]=estimativas[k]||await api("/api/estimar?rodada="+encodeURIComponent(E.rodada.nome)+(am?"&amostra="+am:""));
+    const e=estimativas[k],modo=quanto==="lote"?"lote":"direto",v=e.por_modelo[modelo][modo];
+    $("previsto").innerHTML=`<span class="cinza">${fmt(e.objetos)} objetos · ${fmt(Math.round(e.tokens_entrada/1000))} mil tokens lidos · estimativa</span><br><b>${usd(v)}</b> <span class="cinza">com ${esc(e.por_modelo[modelo].nome)}, ${modo==="lote"?"em lote":"direto"}</span>`;
+    const t=$("teto");if(!t.value||Number(t.value)<v)t.value=Math.max(0.5,Math.ceil(v*1.2*2)/2);
+    $("d-ok").disabled=!e.objetos;$("previsto").dataset.v=v;
+  }catch(e){$("previsto").textContent="";$("d-erro").textContent=e.message}
+}
+$("d-cancelar").onclick=()=>$("d-cart").close();
+$("d-ok").onclick=async()=>{
+  const teto=Number($("teto").value),v=Number($("previsto").dataset.v||0);
+  if(!(teto>=v)){$("d-erro").textContent=`O teto precisa cobrir a estimativa de ${usd(v)}.`;return}
+  try{await post("/api/cartografo",{rodada:E.rodada.nome,modelo,modo:quanto==="lote"?"lote":"direto",amostra:quanto==="amostra"?12:null,teto_usd:teto});$("d-cart").close();atualizar()}
+  catch(e){$("d-erro").textContent=e.message}
+};
+$("b-repo").onclick=()=>{$("repo-c").value=E.repositorio;$("r-erro").textContent="";$("d-repo").showModal()};
+$("r-cancelar").onclick=()=>$("d-repo").close();
+$("r-ok").onclick=async()=>{try{await post("/api/repositorio",{caminho:$("repo-c").value});$("d-repo").close();atualizar()}catch(e){$("r-erro").textContent=e.message}};
+
+atualizar();setInterval(atualizar,1500);setInterval(vivo,500);
+</script>
+</body>
+</html>

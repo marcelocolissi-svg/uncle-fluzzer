@@ -4,3 +4,5 @@ __pycache__/
 # resultados de rodadas ficam na máquina; o mapa publicado vai para o repositório do sistema mapeado
 saida/
 estado/
+# clones dos sistemas mapeados, baixados pelo instalador ou pelo painel
+repos/

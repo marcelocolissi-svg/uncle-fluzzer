@@ -5,4 +5,6 @@ Cada decisão de arquitetura é um registro curto: contexto, decisão, consequê
 | Nº | Decisão | Estado |
 |---|---|---|
 | [0001](0001-ferramenta-separada-e-desenho.md) | Ferramenta separada do Isaac, inventário sem IA, três passadas e catálogo como fonte única | aceita |
-| [0002](0002-api-direta-em-vez-do-agent-sdk.md) | Passadas pela API da Anthropic com contexto montado pelo código, e não pelo Agent SDK | proposta |
+| [0002](0002-api-direta-em-vez-do-agent-sdk.md) | Passadas pela API da Anthropic com contexto montado pelo código, e não pelo Agent SDK | aceita em 11/12 |
+| [0003](0003-painel-na-linha-do-isaac.md) | Painel local na linha do Isaac, aberto pelo ícone, só com a biblioteca padrão | aceita em 11/12 |
+| [0004](0004-escopo-da-ia-e-conferencia-das-provas.md) | O que recebe ficha da IA e a conferência mecânica das provas | aceita em 11/12 |
