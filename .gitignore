@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+# resultados de rodadas ficam na máquina; o mapa publicado vai para o repositório do sistema mapeado
+saida/
+estado/

@@ -1,0 +1,12 @@
+# Trilo CRM (projeto do Lovable 0572e973), repositório remix-of-remix-of-subido-flow-crm.
+titulo = "Trilo CRM"
+# Caminho do clone local do repositório do Trilo. Pode ser sobrescrito com --repositorio.
+repositorio = "../trilo"
+pasta_funcoes = "supabase/functions"
+pasta_compartilhada = "_shared"
+pasta_frente = "src"
+config_funcoes = "supabase/config.toml"
+# Foto do banco gerada no próprio repositório (ficha do Lovable de 11/12/2026).
+catalogo_banco = "docs/banco/catalogo.json"
+# Pastas a ignorar (vazio: tudo entra no inventário, classificado por tipo).
+ignorar = []
