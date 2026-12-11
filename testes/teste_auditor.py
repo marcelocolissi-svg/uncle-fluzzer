@@ -150,6 +150,14 @@ def main() -> None:
         rel = json.loads((pasta / "fluxos" / "teste.json").read_text(encoding="utf-8"))
         assert rel["passos_usados"] == 3 and len(rel["ferramentas_usadas"]) == 4
         assert rel["conferencia_mecanica"]["provas_ruins"] == ["nao/existe.ts:3"]
+        # reconferir não muda nada quando a regra não mudou, e aceita várias provas no mesmo campo
+        from uncle.reconferir import reconferir
+        assert reconferir(pasta, r)["mudaram"]["fluxos"] == 0
+        rel["relatorio"]["passos"][0]["prova"] = "src/pages/Inicio.tsx:1, supabase/functions/ola/index.ts:1-2"
+        rel["conferencia_mecanica"]["provas_ruins"].append(rel["relatorio"]["passos"][0]["prova"])
+        (pasta / "fluxos" / "teste.json").write_text(json.dumps(rel), encoding="utf-8")
+        assert reconferir(pasta, r)["mudaram"]["fluxos"] == 1
+        assert json.loads((pasta / "fluxos" / "teste.json").read_text(encoding="utf-8"))["conferencia_mecanica"]["provas_ruins"] == ["nao/existe.ts:3"]
         assert rel["custo_usd"] > 0 and abs(rel["custo_usd"] - ra.estado["custo_usd"]) < 1e-9
         # teto zero: não chama a API
         rz = rastreador.Rastreador(pasta, r, "T", RastreadorFalso(arq))

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import precos
-from .cartografo import (CARACTERES_POR_TOKEN, ESTADOS, Cartografo, chave_objeto, contexto, indexar,
+from .cartografo import (CARACTERES_POR_TOKEN, ESTADOS, Cartografo, chave_objeto, contexto, indexar,  # noqa: F401
                          prova_valida)
 
 SECOES = ["afirmacoes", "riscos", "dispara", "e_disparado_por"]

@@ -615,6 +615,23 @@ def servir(sistema: str = "trilo") -> None:
     est.desligar = srv.shutdown
     print(f"{datetime.now():%Y-%m-%d %H:%M:%S} Uncle Fluzzer {VERSAO} em http://{config.HOST}:{config.PORTA}")
     est.retomar_lote()
+
+    def reconferir_ao_abrir():
+        # a regra da conferência pode ter mudado de uma versão para outra; não usa IA e leva segundos
+        try:
+            from .reconferir import reconferir
+            pasta = est.rodada()
+            if pasta:
+                s = config.carregar(sistema)
+                inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+                r = reconferir(pasta, repo_da_rodada(inv, s))
+                if any(r["mudaram"].values()):
+                    est.evento("outro", f"conferência das provas refeita na abertura: {r['mudaram']['fichas']} fichas, "
+                                        f"{r['mudaram']['auditorias']} auditorias e {r['mudaram']['fluxos']} fluxos atualizados; "
+                                        f"provas que não conferem nas fichas: {r['provas_ruins_nas_fichas_antes']} antes, {r['depois']} agora")
+        except Exception as e:
+            est.evento("aviso", f"não consegui refazer a conferência das provas: {e}")
+    threading.Thread(target=reconferir_ao_abrir, daemon=True).start()
     try:
         srv.serve_forever()
     finally:

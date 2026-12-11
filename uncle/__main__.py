@@ -98,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
     co.add_argument("sistema")
     he = sub.add_parser("herdar", help="copia para a última rodada as fichas da anterior cujo contexto não mudou")
     he.add_argument("sistema")
+    rc = sub.add_parser("reconferir", help="refaz, sem IA, a conferência das provas da última rodada")
+    rc.add_argument("sistema")
     a = p.parse_args(argv)
     if a.comando in (None, "app"):
         app()
@@ -137,6 +139,14 @@ def main(argv: list[str] | None = None) -> int:
         dados = json.loads((nova / "inventario.json").read_text(encoding="utf-8"))
         h = heranca.herdar(nova, antiga, repo_da_rodada(dados, s), f"{s.titulo}. {s.descricao}", s.tipos_com_ia)
         print(json.dumps({**h, "mudaram": len(h["mudaram"])}, ensure_ascii=False))
+    elif a.comando == "reconferir":
+        from .reconferir import reconferir
+        from .servidor import Estado, repo_da_rodada
+        est = Estado(a.sistema)
+        s = config.carregar(a.sistema)
+        pasta = est.rodada()
+        dados = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+        print(json.dumps(reconferir(pasta, repo_da_rodada(dados, s)), ensure_ascii=False))
     elif a.comando in ("estimar", "cobertura"):
         from .servidor import Estado
         est = Estado(a.sistema)

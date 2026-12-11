@@ -215,6 +215,9 @@ RE_PROVA = re.compile(r"^(?P<arq>[^:\s]+):(?P<ini>\d+)(?:-(?P<fim>\d+))?$")
 def prova_valida(p: str, inv: dict, repo: Path, linhas_cache: dict) -> bool:
     """Prova no formato caminho:linha, caminho:ini-fim ou catalogo:<id>, apontando para algo que existe."""
     p = (p or "").strip()
+    if "," in p:  # várias provas no mesmo campo: todas precisam conferir
+        partes = [x.strip() for x in p.split(",") if x.strip()]
+        return bool(partes) and all(prova_valida(x, inv, repo, linhas_cache) for x in partes)
     if p.startswith("catalogo:"):
         o = inv["objetos"].get(p[9:])
         return bool(o and o.get("origem") == "catalogo_do_banco")

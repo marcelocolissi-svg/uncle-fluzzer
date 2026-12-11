@@ -23,7 +23,8 @@ titulo = "Mensagem do lead até a resposta da Júlia"
 pergunta = """Uma mensagem de WhatsApp chega pelo Zernio. Siga do webhook até a resposta da Júlia chegar ao lead: \
 onde a conversa é achada ou criada, como as mensagens são agrupadas, como a IA é chamada, como os balões saem \
 e o que acontece quando a IA, o envio ou o Zernio falham. Interessa em especial falha que passa calada e resposta duplicada."""
-inicio = ["servidor.zernio-webhook", "servidor.ai-reply", "servidor.zernio-send-message"]
+# zernio-send-message ficou de fora: a Júlia entrega pelo próprio ai-reply (achado do rastreador em 11/12)
+inicio = ["servidor.zernio-webhook", "servidor.ai-reply", "compartilhado.baloes.ts"]
 
 [[fluxos]]
 id = "lead-novo"

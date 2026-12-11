@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.2.2, 11/12/2026
+- Conferência mecânica aceita várias provas no mesmo campo, separadas por vírgula, e exige que todas confiram. No primeiro fluxo rastreado, as 16 "provas que não conferem" eram todas desse formato.
+- Fluxo da resposta da Júlia começa pelo `zernio-webhook`, pelo `ai-reply` e pelos balões; o `zernio-send-message` saiu (só serve ao envio manual da tela, achado pelo próprio rastreador).
+- `python -m uncle reconferir trilo` refaz a conferência das fichas, auditorias e fluxos da rodada mais nova, sem IA.
+
 ## 0.2.1, 11/12/2026
 - Painel: o cartão da rodada mostra a passada que está rodando (cartógrafo, auditor ou rastreador), e não só o cartógrafo; sem tarefa, mostra a última. No rastreador, mostra o fluxo e o passo atuais e os tokens lidos do cache. Achado pelo Marcelo na primeira rodada do rastreador.
 - O rastreador grava o custo e os tokens a cada passo, e não só no fim de cada fluxo.
