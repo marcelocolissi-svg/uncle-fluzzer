@@ -17,6 +17,13 @@ from .cartografo import (CARACTERES_POR_TOKEN, ESTADOS, Cartografo, chave_objeto
                          prova_valida)
 
 SECOES = ["afirmacoes", "riscos", "dispara", "e_disparado_por"]
+# partes do sistema para auditar em levas separadas; o que não é back-end é front-end
+BACKEND = {"servidor", "compartilhado", "funcao_banco", "gatilho", "rotina", "tabela", "view", "bucket"}
+PARTES = {"backend": "back-end (servidor, banco, rotinas e código compartilhado)", "frontend": "front-end (telas, componentes, hooks e bibliotecas)"}
+
+
+def da_parte(tipo: str, parte: str | None) -> bool:
+    return not parte or (tipo in BACKEND) == (parte == "backend")
 VEREDITOS = ["confirmado", "corrigido", "sem_prova", "falso"]
 MAX_SAIDA = 12000
 SAIDA_ESTIMADA = 4000  # a amostra de 11/12 saiu com cerca de 3.800 tokens por auditoria
@@ -130,7 +137,7 @@ def estimar(pasta: Path, inv: dict, repo: Path, sistema_txt: str, ids: list[str]
     por_modelo = {m: {"nome": p["nome"], "lote": round(precos.custo(m, entrada, saida, True), 2),
                       "direto": round(precos.custo(m, entrada, saida, False), 2)} for m, p in precos.MODELOS.items()}
     return {"objetos": len(ids), "tokens_entrada": entrada, "tokens_saida": saida, "por_modelo": por_modelo,
-            "nota": "estimativa conservadora (3 caracteres por token, 4.000 tokens de saída por auditoria)"}
+            "nota": "estimativa conservadora (2,2 caracteres por token, 4.000 tokens de saída por auditoria)"}
 
 
 def resumo(auditoria: dict, ficha: dict) -> dict:

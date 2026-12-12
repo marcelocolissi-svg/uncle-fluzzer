@@ -22,7 +22,7 @@ from .. import precos
 LIMITE_CONTEXTO = 180_000  # caracteres; perto de 55 mil tokens, longe da faixa cara do Haiku
 MAX_SAIDA = 16000  # 4000 cortou as peças grandes na primeira amostra real (11/12)
 SAIDA_ESTIMADA = 2500  # tokens por ficha, para a estimativa; a amostra real de 11/12 deu 2.140 em média
-CARACTERES_POR_TOKEN = 3.0  # conservador para código com português
+CARACTERES_POR_TOKEN = 2.2  # medido em 12/12 contra 20 auditorias reais: a conta com 3 subestimava a entrada em cerca de 35%
 
 ESTADOS = ["ligado", "desligado", "quebrado", "sem_uso", "desconhecido"]
 
@@ -204,7 +204,7 @@ def estimar(inv: dict, repo: Path, sistema_txt: str, tipos: list[str], ids: list
                       "direto": round(precos.custo(m, entrada, saida, False), 2)}
                   for m, p in precos.MODELOS.items()}
     return {"objetos": len(ids), "tokens_entrada": entrada, "tokens_saida": saida, "por_modelo": por_modelo,
-            "nota": "estimativa conservadora (3 caracteres por token, 2.500 tokens de saída por ficha)"}
+            "nota": "estimativa conservadora (2,2 caracteres por token, 2.500 tokens de saída por ficha)"}
 
 
 # ---------- conferência mecânica das provas ----------

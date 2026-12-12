@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.2.4, 12/12/2026
+- Auditor por parte do sistema: tudo, só o back-end (servidor, banco, rotinas, tabelas e código compartilhado) ou só o front-end (telas, componentes, hooks e bibliotecas), com a contagem de fichas de cada parte no diálogo. Pedido do Marcelo: back-end agora, direto; front-end depois, em lote.
+- Estimativas com 2,2 caracteres por token em vez de 3: medida contra as 20 auditorias reais, a conta antiga subestimava a entrada em cerca de 35% (o mesmo motivo de o cartógrafo ter saído acima do previsto em 11/12).
+
 ## 0.2.3, 12/12/2026
 - Conferência das provas lê os formatos que o rastreador usou nos cinco fluxos de 12/12: ponto e vírgula entre provas, trecho solto do mesmo arquivo ("x.ts:191-215, 287-331", "x.ts:441 e :486"), observação entre parênteses e caminho sem a pasta de cima ("zernio-webhook/index.ts:30"). Refeita sozinha ao abrir o Uncle.
 - Estimativa do auditor com 4.000 tokens de saída por ficha (a amostra de 20 saiu com cerca de 3.800 e custou quase o dobro do previsto).

@@ -390,8 +390,8 @@ class Estado:
         return e
 
     @staticmethod
-    def ids_auditoria(pasta: Path, inv: dict, amostra: int | None) -> list[str]:
-        ids = auditor.pendentes(pasta)
+    def ids_auditoria(pasta: Path, inv: dict, amostra: int | None, parte: str | None = None) -> list[str]:
+        ids = [i for i in auditor.pendentes(pasta) if auditor.da_parte(inv["objetos"].get(i, {}).get("tipo", "?"), parte)]
         if amostra:
             # amostra que mais ensina: um pouco de cada tipo, começando pelas fichas mais longas (mais afirmações)
             por_tipo: dict[str, list[str]] = {}
@@ -405,15 +405,17 @@ class Estado:
             ids = escolha
         return ids
 
-    def estimativa_auditor(self, nome_rodada: str | None, amostra: int | None) -> dict:
+    def estimativa_auditor(self, nome_rodada: str | None, amostra: int | None, parte: str | None = None) -> dict:
         pasta = self.rodada(nome_rodada)
         if not pasta:
             return {"erro": "rode o inventário primeiro"}
         s = config.carregar(self.sistema)
         inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
-        ids = self.ids_auditoria(pasta, inv, amostra)
+        ids = self.ids_auditoria(pasta, inv, amostra, parte)
         e = auditor.estimar(pasta, inv, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", ids)
-        e["pendentes"] = len(auditor.pendentes(pasta))
+        pend = auditor.pendentes(pasta)
+        e["pendentes"] = len(pend)
+        e["por_parte"] = {p: sum(1 for i in pend if auditor.da_parte(inv["objetos"].get(i, {}).get("tipo", "?"), p)) for p in auditor.PARTES}
         return e
 
     def fluxos_escolhidos(self, ids: list[str] | None) -> list[dict]:
@@ -483,7 +485,8 @@ def _handler(est: Estado):
                 if u.path == "/api/estimar":
                     return self._json(est.estimativa(q.get("rodada"), int(q["amostra"]) if q.get("amostra") else None))
                 if u.path == "/api/estimar_auditor":
-                    return self._json(est.estimativa_auditor(q.get("rodada"), int(q["amostra"]) if q.get("amostra") else None))
+                    return self._json(est.estimativa_auditor(q.get("rodada"), int(q["amostra"]) if q.get("amostra") else None,
+                                                             q.get("parte") if q.get("parte") in auditor.PARTES else None))
                 if u.path == "/api/estimar_rastreador":
                     fl = est.fluxos_escolhidos([x for x in (q.get("fluxos") or "").split(",") if x])
                     return self._json(rastreador.estimar(fl))
@@ -570,13 +573,14 @@ def _handler(est: Estado):
             teto = float(b.get("teto_usd") or 0)
             s = config.carregar(est.sistema)
             inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
-            ids = est.ids_auditoria(pasta, inv, amostra)
+            parte = b.get("parte") if b.get("parte") in auditor.PARTES else None
+            ids = est.ids_auditoria(pasta, inv, amostra, parte)
             if not ids:
-                return self._json({"erro": "todas as fichas desta rodada já foram auditadas (ou ainda não há fichas)"}, 400)
+                return self._json({"erro": "todas as fichas desta parte já foram auditadas (ou ainda não há fichas)"}, 400)
             previsto = auditor.estimar(pasta, inv, repo_da_rodada(inv, s), f"{s.titulo}. {s.descricao}", ids)["por_modelo"][modelo][modo]
             if teto < previsto:
                 return self._json({"erro": f"o teto de US$ {teto:.2f} está abaixo da estimativa de US$ {previsto:.2f}"}, 400)
-            ok = est.iniciar(f"auditor ({modo})", est.t_auditor, pasta, ids, modelo, modo, teto)
+            ok = est.iniciar(f"auditor ({modo}{', ' + parte if parte else ''})", est.t_auditor, pasta, ids, modelo, modo, teto)
             return self._json({"ok": ok, "objetos": len(ids), "previsto": previsto, "erro": None if ok else "já há uma tarefa rodando"}, 200 if ok else 409)
 
         def _rastreador(self, b: dict):

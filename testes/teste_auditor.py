@@ -100,6 +100,15 @@ def main() -> None:
         num = ficha_numerada(fx["ficha"])
         assert "[afirmacoes 0] texto: existe | rotulo: fato" in num and "[dispara 0]" in num
         assert sorted(pendentes(pasta)) == sorted(ids)
+        # partes: back-end e front-end separam todas as pendentes, sem sobra e sem repetição
+        from uncle.auditor import da_parte
+        tipo = lambda i: inv["objetos"][i]["tipo"]  # noqa: E731
+        be = Estado.ids_auditoria(pasta, inv, None, "backend")
+        fe = Estado.ids_auditoria(pasta, inv, None, "frontend")
+        assert sorted(be + fe) == sorted(ids) and not set(be) & set(fe) and be and fe, (be, fe)
+        assert all(tipo(i) in ("servidor", "compartilhado", "funcao_banco", "gatilho", "rotina", "tabela") for i in be)
+        assert da_parte("servidor", "backend") and da_parte("hook", "frontend") and da_parte("hook", None)
+        assert Estado.ids_auditoria(pasta, inv, 1, "frontend") == fe[:1] or len(Estado.ids_auditoria(pasta, inv, 1, "frontend")) == 1
 
         # direto metade, lote o resto
         falso = AuditorFalso()

@@ -253,6 +253,14 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
     <div class="opcao" data-v="lote"><b>Tudo em lote</b><span>metade do preço; volta em até 24 h, quase sempre em menos de uma</span></div>
     <div class="opcao" data-v="direto"><b>Tudo direto</b><span>preço cheio, acompanhando objeto a objeto</span></div>
   </div>
+  <div id="dc-parte-bloco" style="display:none">
+  <label>Parte do sistema</label>
+  <div class="opcoes" id="o-parte">
+    <div class="opcao sel" data-v=""><b>Tudo</b><span id="pt-tudo">todas as fichas ainda sem auditoria</span></div>
+    <div class="opcao" data-v="backend"><b>Só o back-end</b><span id="pt-backend">servidor, banco, rotinas e código compartilhado</span></div>
+    <div class="opcao" data-v="frontend"><b>Só o front-end</b><span id="pt-frontend">telas, componentes, hooks e bibliotecas</span></div>
+  </div>
+  </div>
   <label>Modelo</label>
   <div class="opcoes" id="o-modelo"></div>
   <div class="previsto" id="previsto">Calculando…</div>
@@ -296,7 +304,7 @@ const NOMES={servidor:"Funções do servidor",compartilhado:"Módulos do servido
   types:"Tipos",styles:"Estilos",frente_outro:"Frente, outros",gatilho_plataforma:"Gatilhos do Supabase"};
 const ESTADOS={ligado:["Ligado","verde"],desligado:["Desligado","amarela"],quebrado:["Quebrado","vermelha"],sem_uso:["Sem uso","cinza2"],desconhecido:["Desconhecido","azul"]};
 const CLASSES={ficha:"com ficha",sem_ficha:"sem ficha",mecanica:"ficha mecânica",esperando_banco:"esperando o banco"};
-let E=null,rodadaSel="",objetos=[],ultimoOk=0,eventosVistos=0,quanto="amostra",modelo="",estimativas={},passe="cartografo",modeloRs="",divCache=null;
+let parte="",E=null,rodadaSel="",objetos=[],ultimoOk=0,eventosVistos=0,quanto="amostra",modelo="",estimativas={},passe="cartografo",modeloRs="",divCache=null;
 const PASSES={cartografo:{titulo:"Rodar o cartógrafo",texto:"Cada objeto vira uma ficha escrita pela IA com prova de arquivo e linha, e cada prova é conferida pelo código antes de valer. Só os objetos ainda sem ficha entram.",amostra:12,estimar:"/api/estimar",rodar:"/api/cartografo"},
   auditor:{titulo:"Rodar o auditor",texto:"Cada ficha é conferida item por item contra o mesmo código que o cartógrafo leu, por um pedido que manda desconfiar: confirmado, corrigido, sem prova ou falso, sempre com a linha. Só as fichas ainda sem auditoria entram. Comece pela amostra.",amostra:20,estimar:"/api/estimar_auditor",rodar:"/api/auditor"}};
 const VERED={confirmado:["confirmado","verde"],corrigido:["corrigido","amarela"],sem_prova:["sem prova","azul"],falso:["falso","vermelha"]};
@@ -546,7 +554,8 @@ function selOpcao(grupo,v){[...$(grupo).children].forEach(c=>c.classList.toggle(
 $("o-quanto").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;quanto=o.dataset.v;selOpcao("o-quanto",quanto);prever()};
 $("o-modelo").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;modelo=o.dataset.v;selOpcao("o-modelo",modelo);prever()};
 function abrirPasse(p){passe=p;const P=PASSES[p];$("dc-titulo").textContent=P.titulo;$("dc-texto").textContent=P.texto;$("dc-am").textContent="Amostra de "+P.amostra;
-  quanto="amostra";selOpcao("o-quanto","amostra");abrirDialogo()}
+  quanto="amostra";selOpcao("o-quanto","amostra");parte="";selOpcao("o-parte","");$("dc-parte-bloco").style.display=p==="auditor"?"":"none";abrirDialogo()}
+$("o-parte").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;parte=o.dataset.v;selOpcao("o-parte",parte);prever()};
 $("b-cart").onclick=()=>abrirPasse("cartografo");
 $("b-aud").onclick=()=>abrirPasse("auditor");
 async function abrirDialogo(){
@@ -555,8 +564,9 @@ async function abrirDialogo(){
   $("d-erro").textContent="";$("d-cart").showModal();estimativas={};prever();
 };
 async function prever(){
-  const am=quanto==="amostra"?PASSES[passe].amostra:0,k=passe+am;$("previsto").textContent="Calculando…";$("d-ok").disabled=true;
-  try{estimativas[k]=estimativas[k]||await api(PASSES[passe].estimar+"?rodada="+encodeURIComponent(E.rodada.nome)+(am?"&amostra="+am:""));
+  const am=quanto==="amostra"?PASSES[passe].amostra:0,pt=passe==="auditor"?parte:"",k=passe+am+pt;$("previsto").textContent="Calculando…";$("d-ok").disabled=true;
+  try{estimativas[k]=estimativas[k]||await api(PASSES[passe].estimar+"?rodada="+encodeURIComponent(E.rodada.nome)+(am?"&amostra="+am:"")+(pt?"&parte="+pt:""));
+    const pp=estimativas[k].por_parte;if(pp){$("pt-tudo").textContent=fmt(estimativas[k].pendentes)+" fichas sem auditoria";$("pt-backend").textContent=fmt(pp.backend)+" fichas: servidor, banco, rotinas e código compartilhado";$("pt-frontend").textContent=fmt(pp.frontend)+" fichas: telas, componentes, hooks e bibliotecas"}
     const e=estimativas[k],modo=quanto==="lote"?"lote":"direto",v=e.por_modelo[modelo][modo];
     $("previsto").innerHTML=`<span class="cinza">${fmt(e.objetos)} objetos · ${fmt(Math.round(e.tokens_entrada/1000))} mil tokens lidos · estimativa</span><br><b>${usd(v)}</b> <span class="cinza">com ${esc(e.por_modelo[modelo].nome)}, ${modo==="lote"?"em lote":"direto"}</span>`;
     const t=$("teto");if(!t.value||Number(t.value)<v)t.value=Math.max(0.5,Math.ceil(v*1.2*2)/2);
@@ -567,7 +577,7 @@ $("d-cancelar").onclick=()=>$("d-cart").close();
 $("d-ok").onclick=async()=>{
   const teto=Number($("teto").value),v=Number($("previsto").dataset.v||0);
   if(!(teto>=v)){$("d-erro").textContent=`O teto precisa cobrir a estimativa de ${usd(v)}.`;return}
-  try{await post(PASSES[passe].rodar,{rodada:E.rodada.nome,modelo,modo:quanto==="lote"?"lote":"direto",amostra:quanto==="amostra"?PASSES[passe].amostra:null,teto_usd:teto});$("d-cart").close();atualizar()}
+  try{await post(PASSES[passe].rodar,{rodada:E.rodada.nome,modelo,modo:quanto==="lote"?"lote":"direto",amostra:quanto==="amostra"?PASSES[passe].amostra:null,parte:passe==="auditor"&&parte?parte:null,teto_usd:teto});$("d-cart").close();atualizar()}
   catch(e){$("d-erro").textContent=e.message}
 };
 $("b-rast").onclick=()=>{
