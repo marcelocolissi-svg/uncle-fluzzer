@@ -1,7 +1,11 @@
 # Trilo CRM (projeto do Lovable 0572e973), repositório remix-of-remix-of-subido-flow-crm.
 titulo = "Trilo CRM"
-# Caminho do clone local do repositório do Trilo. Pode ser sobrescrito com --repositorio.
-repositorio = "../trilo"
+descricao = """CRM com atendente de IA no WhatsApp (a Júlia), feito no Lovable: frente em React (src/), \
+funções do servidor em Deno no Supabase (supabase/functions/), banco Postgres do Supabase com políticas de acesso \
+por organização, rotinas agendadas no pg_cron e mensagens do WhatsApp pelo Zernio."""
+# O Uncle clona o repositório em repos/trilo (dentro da pasta dele) quando ninguém indicou outro clone.
+# Para usar outro clone, escolha a pasta no painel ou rode com --repositorio.
+remoto = "https://github.com/marcelocolissi-svg/remix-of-remix-of-subido-flow-crm.git"
 pasta_funcoes = "supabase/functions"
 pasta_compartilhada = "_shared"
 pasta_frente = "src"
@@ -10,3 +14,50 @@ config_funcoes = "supabase/config.toml"
 catalogo_banco = "docs/banco/catalogo.json"
 # Pastas a ignorar (vazio: tudo entra no inventário, classificado por tipo).
 ignorar = []
+
+# Fluxos de negócio que o rastreador (terceira passada) segue de ponta a ponta.
+# "inicio" são ids do inventário (tipo.nome); o rastreador anda sozinho a partir deles.
+[[fluxos]]
+id = "resposta"
+titulo = "Mensagem do lead até a resposta da Júlia"
+pergunta = """Uma mensagem de WhatsApp chega pelo Zernio. Siga do webhook até a resposta da Júlia chegar ao lead: \
+onde a conversa é achada ou criada, como as mensagens são agrupadas, como a IA é chamada, como os balões saem \
+e o que acontece quando a IA, o envio ou o Zernio falham. Interessa em especial falha que passa calada e resposta duplicada."""
+# zernio-send-message ficou de fora: a Júlia entrega pelo próprio ai-reply (achado do rastreador em 11/12)
+inicio = ["servidor.zernio-webhook", "servidor.ai-reply", "compartilhado.baloes.ts"]
+
+[[fluxos]]
+id = "lead-novo"
+titulo = "Cadastro do lead novo"
+pergunta = """Um número que nunca falou com a empresa manda a primeira mensagem. Siga a criação do contato, da conversa \
+e do negócio no funil, a origem do lead, a pontuação, a distribuição para um vendedor e os avisos disparados. \
+Diga o que acontece se duas mensagens do mesmo número chegarem juntas."""
+inicio = ["servidor.zernio-webhook", "gatilho.contacts.trg_notify_new_lead", "compartilhado.origemDoLead.ts"]
+
+[[fluxos]]
+id = "funil"
+titulo = "Movimento do negócio no funil"
+pergunta = """Um negócio muda de etapa, pela tela ou pela IA. Siga quem pode mover, o que é gravado, os gatilhos que \
+disparam (mensagem da etapa, webhook, automação) e o que chega ao lead por causa disso. Diga o que está desligado ou sem rotina."""
+inicio = ["tabela.deals", "gatilho.deals.trg_enqueue_deal_stage_changed", "gatilho.deals.trg_schedule_stage_message"]
+
+[[fluxos]]
+id = "mensagem-programada"
+titulo = "Mensagem programada"
+pergunta = """Alguém agenda uma mensagem para um contato. Siga da tela até o envio pelo despachante: onde fica guardada, \
+quem a pega, quando, como envia, como marca enviada ou falha e o que acontece com o envio repetido ou atrasado."""
+inicio = ["componente.components/contacts/ScheduledMessagesCard.tsx", "servidor.scheduled-message-dispatcher", "rotina.scheduled-message-dispatch"]
+
+[[fluxos]]
+id = "follow-up"
+titulo = "Follow-up automático"
+pergunta = """O lead para de responder. Siga como o follow-up é configurado, quem inscreve a conversa no ciclo, quem \
+dispara cada toque e quando ele é cancelado. Diga se hoje algo realmente roda e por que."""
+inicio = ["servidor.followup-dispatcher", "rotina.followup-dispatcher", "compartilhado.followup.ts"]
+
+[[fluxos]]
+id = "passagem-humano"
+titulo = "Passagem da Júlia para uma pessoa"
+pergunta = """A Júlia decide que a conversa precisa de uma pessoa, ou o lead pede. Siga como a decisão é tomada, o que \
+muda na conversa, quem é avisado e como, se a IA para de responder de fato e como a conversa volta para a IA."""
+inicio = ["servidor.ai-reply", "tabela.conversations"]
