@@ -1,6 +1,6 @@
 # Design do painel
 
-Última revisão: 11/12/2026, versão 0.1.0. Segue a linguagem do painel do Isaac, aprovada pelo Marcelo em 09/12 no Claude Design ([ADR 0003](../decisoes/0003-painel-na-linha-do-isaac.md)).
+Última revisão: 12/12/2026, versão 0.2.5. Segue a linguagem do painel do Isaac, aprovada pelo Marcelo em 09/12 no Claude Design ([ADR 0003](../decisoes/0003-painel-na-linha-do-isaac.md)).
 
 ## Princípios
 
@@ -19,4 +19,5 @@ As mesmas do Isaac: fundo `#0B0F14`, cartões `#121821`, linhas `#1F2A38`, texto
 2. **Rodada:** os cinco passos (inventário, cobertura, cartógrafo, auditor e rastreador, os dois últimos na 0.2), os botões e o andamento do cartógrafo (fichas, custo real contra o teto, tokens, provas a conferir, situação do lote).
 3. **Cobertura:** anel com o percentual das fichas obrigatórias, por que a rodada não fecha e uma barra por tipo de objeto.
 4. **Mapa:** todos os objetos com busca, filtro por tipo e por situação, quantos chegam e quantos saem; o clique abre a gaveta com a ficha, as provas, as ligações (navegáveis) e os arquivos.
-5. **Avisos mecânicos** e **Acontecimentos**.
+5. **Divergências do auditor:** vereditos, estado errado (com as resolvidas pela conferência de uso contadas à parte), o resumo da conferência de uso, a lista "para olhar" (onde o código discorda da auditoria) e as divergências, as de estado primeiro. Na gaveta, o resultado da conferência de uso aparece abaixo do veredito do auditor, com a prova e o caminho desde a entrada; a borda segue a cor do estado (verde ligado, cinza sem uso, azul desconhecido).
+6. **Avisos mecânicos** e **Acontecimentos**.

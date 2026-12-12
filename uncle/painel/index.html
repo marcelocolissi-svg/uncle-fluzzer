@@ -148,6 +148,8 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
 .div s{color:var(--fraco)}
 .fx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid #1C2633;font-size:13px;cursor:pointer;border-radius:6px}.fx:hover{background:#161E29}
 .ver-aud{margin-top:6px;padding:7px 10px;border-radius:8px;background:var(--fundo2);font-size:12px}
+.ver-aud.u-ligado{border-left:3px solid var(--feito)}.ver-aud.u-sem_uso{border-left:3px solid var(--fraco)}.ver-aud.u-desconhecido{border-left:3px solid var(--espera)}
+.uso-cab{font-size:12px;color:var(--apoio);margin:12px 0 2px}.uso-cab b{color:var(--texto)}
 .ver-aud.confirmado{border-left:3px solid var(--feito)}.ver-aud.corrigido{border-left:3px solid var(--pausa)}.ver-aud.sem_prova{border-left:3px solid var(--espera)}.ver-aud.falso{border-left:3px solid var(--falha)}
 .lista-fluxos label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:13px;color:var(--texto);margin:0}
 .lista-fluxos input{width:auto;margin-top:3px}
@@ -456,16 +458,23 @@ function divergencias(R){
   $("dv-grade").innerHTML=`<div class="caixa"><div class="rot">Itens confirmados</div><div class="n1">${Math.round(100*v.confirmado/tot)}%</div><div class="cinza" style="font-size:12px">${fmt(v.confirmado)} de ${fmt(tot)}</div></div>
     <div class="caixa"><div class="rot">Corrigidos</div><div class="n1">${fmt(v.corrigido)}</div></div>
     <div class="caixa"><div class="rot">Sem prova ou falsos</div><div class="n1">${fmt(v.sem_prova+v.falso)}</div><div class="cinza" style="font-size:12px">${fmt(v.falso)} falsos</div></div>
-    <div class="caixa"><div class="rot">Estado errado</div><div class="n1">${fmt(A.estados_divergentes)}</div><div class="cinza" style="font-size:12px">${fmt(A.fichas_com_divergencia)} fichas com divergência</div></div>`;
+    <div class="caixa"><div class="rot">Estado errado</div><div class="n1">${fmt(A.estados_divergentes)}</div><div class="cinza" style="font-size:12px">${A.resolvidas_pela_conferencia_de_uso?fmt(A.resolvidas_pela_conferencia_de_uso)+" resolvidas pela conferência de uso · ":""}${fmt(A.fichas_com_divergencia)} fichas com divergência</div></div>`;
   $("dv-cont").textContent=A.desatualizadas?`${fmt(A.desatualizadas)} auditorias de fichas que mudaram`:"";
-  const chave=R.nome+"|"+A.auditadas+"|"+A.total_divergencias;
+  const U=R.uso,chave=R.nome+"|"+A.auditadas+"|"+A.total_divergencias+"|"+(U?U.gerado_em:"");
   if(divCache&&divCache.k===chave)return;
+  const usoTxt=u=>`<div class="ver-aud u-${esc(u.estado)}"><b>Conferência de uso: ${esc((ESTADOS[u.estado]||[u.estado])[0])}</b> · ${esc(u.motivo)}</div>`;
+  let cab="";
+  if(U&&U.resumo){const m=U.resumo;
+    cab=`<div class="uso-cab"><b>Conferência de uso</b> (sem IA, ${new Date(U.gerado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}): das ${fmt(m.desconhecidas)} fichas que a auditoria deixou desconhecidas, ${fmt(m.ligado)} voltaram a ligado e ${fmt(m.sem_uso)} ficaram sem uso; ${fmt(m.desconhecido)} continuam desconhecidas.${U.arquivos_diferentes?` ${fmt(U.arquivos_diferentes)} arquivos do clone mudaram depois do inventário e ficaram de fora.`:""}</div>`;
+    if((U.para_olhar||[]).length)cab+=`<div class="uso-cab"><b>Onde o código discorda da auditoria</b> (${fmt(U.para_olhar.length)}; o estado não muda, é só para olhar)</div>`
+      +U.para_olhar.map(x=>`<div class="div" data-id="${esc(x.id)}"><span class="etq amarela">para olhar</span> <b>${esc(x.id)}</b> <span class="cinza">auditoria: ${esc((ESTADOS[x.estado]||[x.estado])[0])} · código: ${esc(x.codigo==="sem_uso"?"sem uso":"usado")}</span><div>${esc(x.motivo)}</div></div>`).join("")
+      +`<div class="uso-cab"><b>Divergências</b> (as de estado primeiro)</div>`}
   api("/api/divergencias?rodada="+encodeURIComponent(R.nome)).then(d=>{divCache={k:chave};
-    $("dv-lista").innerHTML=d.divergencias.map(x=>{const[n,cl]=VERED[x.veredito]||[x.veredito,"cinza2"];
-      return `<div class="div" data-id="${esc(x.id)}"><span class="etq ${cl}">${esc(n)}</span> <b>${esc(x.id)}</b> <span class="cinza">${esc(x.onde)}</span>
-        ${x.original?`<div><s>${esc(x.original)}</s></div>`:""}<div>${esc(x.texto)}</div><div class="meta"><code>${esc(x.prova)}</code></div></div>`}).join("")
-      +(d.total_divergencias>d.divergencias.length?`<div class="vazio">Mostrando ${fmt(d.divergencias.length)} de ${fmt(d.total_divergencias)}; as do estado e as falsas vêm primeiro.</div>`:"")
-      ||`<div class="vazio">Nenhuma divergência: o auditor confirmou tudo que leu.</div>`}).catch(()=>{});
+    $("dv-lista").innerHTML=cab+(d.divergencias.map(x=>{const[n,cl]=VERED[x.veredito]||[x.veredito,"cinza2"];
+      return `<div class="div" data-id="${esc(x.id)}"><span class="etq ${cl}">${esc(n)}</span>${x.resolvida?' <span class="etq verde">resolvida</span>':""} <b>${esc(x.id)}</b> <span class="cinza">${esc(x.onde)}</span>
+        ${x.original?`<div><s>${esc(x.original)}</s></div>`:""}<div>${esc(x.texto)}</div><div class="meta"><code>${esc(x.prova)}</code></div>${x.uso?usoTxt(x.uso):""}</div>`}).join("")
+      +(d.total_divergencias>d.divergencias.length?`<div class="vazio">Mostrando ${fmt(d.divergencias.length)} de ${fmt(d.total_divergencias)}; as do estado e as falsas vêm primeiro, e as resolvidas pela conferência de uso logo depois das abertas.</div>`:"")
+      ||`<div class="vazio">Nenhuma divergência: o auditor confirmou tudo que leu.</div>`)}).catch(()=>{});
 }
 $("dv-lista").addEventListener("click",e=>{const d=e.target.closest(".div");if(d)abrir(d.dataset.id)});
 function fluxos(R){
@@ -498,7 +507,7 @@ function lista(){
     .sort((a,x)=>(x.entra+x.sai)-(a.entra+a.sai));
   const citados=objetos.filter(o=>o.classe==="esperando_banco").length;$("m-cont").textContent=`${fmt(l.length)} de ${fmt(objetos.length)} objetos`+(citados?` (${fmt(citados)} só citados no código, ${E.rodada&&E.rodada.banco==="lido"?"sem definição no banco":"à espera da foto do banco"})`:"");
   $("lista").innerHTML=l.slice(0,400).map(o=>{const m=o.estado||o.classe,[n,cl]=o.estado?ESTADOS[o.estado]:[CLASSES[o.classe],"cinza2"];
-    return `<div class="obj" data-id="${esc(o.id)}"><span class="marcador m-${esc(m)}"></span><span class="id"><span class="fraco">${esc(o.tipo)}.</span><b>${esc(o.id.slice(o.tipo.length+1))}</b></span><span><span class="etq ${cl}">${esc(n)}</span>${o.prova_ok===false?' <span class="etq vermelha" title="prova a conferir">!</span>':""}${o.divergencias>0?` <span class="etq amarela" title="divergências do auditor">${o.divergencias}</span>`:""}</span><span class="n">${fmt(o.entra)}</span><span class="n">${fmt(o.sai)}</span></div>`}).join("")
+    return `<div class="obj" data-id="${esc(o.id)}"><span class="marcador m-${esc(m)}"></span><span class="id"><span class="fraco">${esc(o.tipo)}.</span><b>${esc(o.id.slice(o.tipo.length+1))}</b></span><span><span class="etq ${cl}" title="${esc({ficha:"estado da ficha",auditoria:"estado da auditoria",uso:"estado da conferência de uso"}[o.estado_fonte]||"")}">${esc(n)}</span>${o.prova_ok===false?' <span class="etq vermelha" title="prova a conferir">!</span>':""}${o.divergencias>0?` <span class="etq amarela" title="divergências do auditor">${o.divergencias}</span>`:""}</span><span class="n">${fmt(o.entra)}</span><span class="n">${fmt(o.sai)}</span></div>`}).join("")
     +(l.length>400?`<div class="vazio">Mostrando 400; refine a busca.</div>`:"")+(l.length?"":`<div class="vazio">Nada com esses filtros.</div>`);
 }
 $("lista").addEventListener("click",e=>{const d=e.target.closest(".obj");if(d&&d.dataset.id)abrir(d.dataset.id)});
@@ -519,7 +528,8 @@ async function abrir(id){
   if(F){const f=F.ficha,[n,cl]=ESTADOS[f.estado.valor];
     h+=`<div><h4>O que faz</h4><div>${esc(f.faz)}</div></div>
       <div><h4>Estado</h4><span class="etq ${cl}">${n}</span> ${esc(f.estado.motivo)}<div class="afirma" style="border:0">${prova(f.estado.prova)}</div>
-      ${AU?`<div class="ver-aud ${AU.auditoria.estado.veredito}"><b>Auditor: ${VERED[AU.auditoria.estado.veredito][0]}</b>${AU.auditoria.estado.veredito!=="confirmado"?" · deveria ser "+esc((ESTADOS[AU.auditoria.estado.valor_correto]||[AU.auditoria.estado.valor_correto])[0]):""} · ${esc(AU.auditoria.estado.motivo)} <code>${esc(AU.auditoria.estado.prova)}</code></div>`:""}</div>`;
+      ${AU?`<div class="ver-aud ${AU.auditoria.estado.veredito}"><b>Auditor: ${VERED[AU.auditoria.estado.veredito][0]}</b>${AU.auditoria.estado.veredito!=="confirmado"?" · deveria ser "+esc((ESTADOS[AU.auditoria.estado.valor_correto]||[AU.auditoria.estado.valor_correto])[0]):""} · ${esc(AU.auditoria.estado.motivo)} <code>${esc(AU.auditoria.estado.prova)}</code></div>`:""}
+      ${d.uso?`<div class="ver-aud u-${esc(d.uso.estado)}"><b>Conferência de uso, sem IA: ${esc((ESTADOS[d.uso.estado]||[d.uso.estado])[0])}</b> · ${esc(d.uso.motivo)}${d.uso.prova?` <code>${esc(d.uso.prova)}</code>`:""}${(d.uso.caminho||[]).length>1?`<div class="meta" style="margin-top:4px">Caminho: ${d.uso.caminho.map(c=>`<a data-id="${esc(c)}" class="link">${esc(c.slice(c.indexOf(".")+1))}</a>`).join(" → ")}</div>`:""}</div>`:""}</div>`;
     if(f.e_disparado_por.length)h+=`<div><h4>É acionado por</h4>${f.e_disparado_por.map((x,i)=>`<div class="afirma"><a data-id="${esc(x.origem)}" class="link">${esc(x.origem)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div>${ver("e_disparado_por",i)}</div>`).join("")}</div>`;
     if(f.dispara.length)h+=`<div><h4>Aciona</h4>${f.dispara.map((x,i)=>`<div class="afirma"><a data-id="${esc(x.alvo)}" class="link">${esc(x.alvo)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div>${ver("dispara",i)}</div>`).join("")}</div>`;
     if(f.riscos.length)h+=`<div><h4>Riscos</h4>${f.riscos.map((x,i)=>`<div class="afirma"><b>${esc(x.risco)}</b> ${esc(x.efeito)}<div class="meta">${prova(x.prova)}</div>${ver("riscos",i)}</div>`).join("")}</div>`;

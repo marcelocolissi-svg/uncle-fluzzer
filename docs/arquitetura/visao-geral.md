@@ -13,6 +13,7 @@ Separar o que é mecânico do que é interpretação. O mecânico (listar, ligar
 | Cartógrafo | Escreve a ficha de cada objeto (o que faz, quem chama, o que dispara, estado, prova) pela API, direto ou em lote, e cada prova passa por conferência mecânica | 0.1, feito |
 | Auditor | Outro agente, sem ver o raciocínio do cartógrafo, confere cada afirmação na fonte | 0.2 |
 | Rastreador | Percorre os fluxos de negócio de ponta a ponta e aponta o passo sem dono ou desligado | 0.2 |
+| Conferência de uso | Sem IA: acha a linha que usa cada import, anda das entradas (main da frente e funções do servidor) e decide as fichas que a auditoria deixou "desconhecido" ([ADR 0007](../decisoes/0007-conferencia-de-uso-sem-ia.md)) | 0.2.5 |
 | Gerador de visões | Gera do catálogo as páginas, as visões C4, o grafo de chamadas e os fluxos | 0.3 |
 | Painel | Janela local com a rodada ao vivo, o mapa navegável, as divergências e o custo | 0.1 (rodada, cobertura, mapa e fichas), 0.2 e 0.3 |
 | Agenda | Rodada por mudança no repositório e uma por noite para o banco | 0.4 |
@@ -24,7 +25,7 @@ Separar o que é mecânico do que é interpretação. O mecânico (listar, ligar
 
 ## Saídas
 
-- `saida/<sistema>/<rodada>/` na máquina: `inventario.json` e `inventario.md`, `fichas/` (uma por objeto), `cartografo.json` (modelo, modo, custo, lote) e, na 0.2, divergências e relatório da rodada.
+- `saida/<sistema>/<rodada>/` na máquina: `inventario.json` e `inventario.md`, `fichas/` (uma por objeto), `cartografo.json` (modelo, modo, custo, lote), `auditorias/` e `auditor.json`, `fluxos/` e `rastreador.json` e, na 0.2.5, `uso.json` (a conferência de uso).
 - O mapa publicado (catálogo e visões geradas) vai para o repositório do sistema mapeado, em `docs/arquitetura/mapa/`, por pedido de junção.
 - Uma cópia do resumo vai para o vault, na operação do sistema.
 

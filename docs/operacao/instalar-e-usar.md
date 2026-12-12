@@ -12,12 +12,13 @@
 - **Atualizar e inventariar** puxa o que mudou no repositório (`git pull`, só leitura do sistema) e faz um inventário novo, sem IA e sem custo.
 - **Rodar o cartógrafo** abre a escolha: amostra de 12 objetos (recomendada antes da primeira rodada completa, para conferir a qualidade), tudo em lote (metade do preço, volta em até 24 horas, quase sempre em menos de uma) ou tudo direto; e o modelo (Haiku 5.5, Sonnet 5.5 ou Opus 5.5). O painel mostra a estimativa e só roda com um teto que a cubra. Só objetos ainda sem ficha entram, então dá para rodar em partes.
 - Um lote enviado continua na Anthropic mesmo com o Uncle desligado; quando o Uncle abre de novo, ele retoma e recolhe as fichas.
+- A **conferência de uso** (sem IA, segundos) roda sozinha ao abrir o Uncle e no fim do cartógrafo e do auditor. Ela decide as fichas que a auditoria deixou "desconhecido" pela linha de código que usa cada peça; o resultado aparece no mapa, na gaveta de cada objeto e no cartão de divergências, e o aviso sai em Acontecimentos.
 
 ## Onde ficam as coisas
 
 | O quê | Onde |
 |---|---|
-| Rodadas (inventário, fichas, estado do cartógrafo) | `saida\trilo\<data>\` dentro da pasta do Uncle |
+| Rodadas (inventário, fichas, auditorias, fluxos, conferência de uso em `uso.json`) | `saida\trilo\<data>\` dentro da pasta do Uncle |
 | Acontecimentos | `saida\trilo\eventos.jsonl` |
 | Preferências da máquina (outro clone escolhido) | `estado\trilo.json` |
 | Registro do servidor | `estado\uncle-servidor.log` |
@@ -30,5 +31,7 @@ python -m uncle servir                 painel neste console
 python -m uncle inventario trilo [--repositorio CAMINHO]
 python -m uncle estimar trilo [--amostra 12]
 python -m uncle cobertura trilo
+python -m uncle reconferir trilo         refaz a conferência das provas, sem IA
+python -m uncle conferir-uso trilo [--rodada NOME]   conferência de uso, sem IA
 python -m uncle desligar
 ```

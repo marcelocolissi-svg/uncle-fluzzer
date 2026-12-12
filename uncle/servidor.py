@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import VERSAO, anthropic_api, auditor, cobertura, config, heranca, inventario, precos, rastreador
+from . import VERSAO, anthropic_api, auditor, cobertura, config, heranca, inventario, precos, rastreador, uso
 from .cartografo import Cartografo, alvos_com_ia, chave_objeto, estimar, precisa_ia
 
 
@@ -137,6 +137,33 @@ class Estado:
             self.evento("feita", f"{h['herdadas']} fichas herdadas da rodada {antiga.name} (contexto idêntico); "
                                  f"{len(h['mudaram'])} mudaram e precisam do cartógrafo")
 
+    def conferir_uso(self, pasta: Path | None, sempre_avisar: bool = False) -> dict | None:
+        """Conferência de uso (sem IA, segundos): refeita na abertura e depois do cartógrafo e do auditor."""
+        if not pasta:
+            return None
+        try:
+            s = config.carregar(self.sistema)
+            inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+            antes = uso.ler(pasta)
+            r = uso.conferir(pasta, repo_da_rodada(inv, s), s.pasta_frente)
+        except Exception as e:
+            self.evento("aviso", f"não consegui fazer a conferência de uso: {e}")
+            return None
+        mudou = not antes or {k: v for k, v in antes["resumo"].items()} != r["resumo"]
+        if mudou or sempre_avisar:
+            m = r["resumo"]
+            if m["desconhecidas"]:
+                texto = (f"conferência de uso, sem IA: das {m['desconhecidas']} fichas que a auditoria deixou desconhecidas, "
+                         f"{m['ligado']} voltaram a ligado e {m['sem_uso']} ficaram sem uso; {m['desconhecido']} continuam desconhecidas")
+            else:
+                texto = "conferência de uso, sem IA: nenhuma ficha desconhecida para conferir"
+            if m["para_olhar"]:
+                texto += f"; em {m['para_olhar']} fichas o código discorda da auditoria (veja na auditoria)"
+            if r["arquivos_diferentes"]:
+                texto += f"; {len(r['arquivos_diferentes'])} arquivos do clone mudaram depois do inventário e ficaram de fora"
+            self.evento("feita" if not r["arquivos_diferentes"] else "aviso", texto)
+        return r
+
     def t_cartografo(self, pasta: Path, ids: list[str], modelo: str, modo: str, teto: float) -> None:
         s = config.carregar(self.sistema)
         inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
@@ -158,6 +185,7 @@ class Estado:
                     f"cartógrafo {e.get('situacao')}: {e.get('feitos', 0)} fichas, {e.get('falhas', 0)} falhas, "
                     f"{e.get('com_prova_ruim', 0)} com prova a conferir, US$ {e.get('custo_usd', 0):.2f}")
         self.cartografo = None
+        self.conferir_uso(pasta)
 
     def t_auditor(self, pasta: Path, ids: list[str], modelo: str, modo: str, teto: float) -> None:
         s = config.carregar(self.sistema)
@@ -181,6 +209,7 @@ class Estado:
                     f"auditor {e.get('situacao')}: {e.get('feitos', 0)} fichas auditadas, {e.get('falhas', 0)} falhas, "
                     f"{d['fichas_com_divergencia']} fichas com divergência, US$ {e.get('custo_usd', 0):.2f}")
         self.auditor = None
+        self.conferir_uso(pasta)
 
     def t_rastreador(self, pasta: Path, fluxos: list[dict], modelo: str, teto: float) -> None:
         s = config.carregar(self.sistema)
@@ -227,7 +256,9 @@ class Estado:
         """Resumo das auditorias da rodada e a lista das divergências, das mais graves para as menores."""
         fichas = len(list((pasta / "fichas").glob("*.json"))) if (pasta / "fichas").exists() else 0
         cont = {v: 0 for v in auditor.VEREDITOS}
-        estado_div, com_div, auditadas, desatualizadas, prova_ruim = 0, 0, 0, 0, 0
+        estado_div, com_div, auditadas, desatualizadas, prova_ruim, resolvidas = 0, 0, 0, 0, 0, 0
+        u = uso.ler(pasta)
+        por_uso = (u or {}).get("fichas", {})
         divergencias = []
         peso = {"falso": 0, "sem_prova": 1, "corrigido": 2}
         for f in sorted((pasta / "auditorias").glob("*.json")) if (pasta / "auditorias").exists() else []:
@@ -243,16 +274,22 @@ class Estado:
             r = a["resumo"]
             for v in auditor.VEREDITOS:
                 cont[v] += r.get(v, 0)
-            if r["divergencias"]:
-                com_div += 1
             if not a["conferencia_mecanica"]["ok"]:
                 prova_ruim += 1
             au = a["auditoria"]
+            resolvida = False
             if au["estado"]["veredito"] != "confirmado":
-                estado_div += 1
+                du = por_uso.get(a["id"]) if au["estado"].get("valor_correto") == "desconhecido" else None
+                resolvida = bool(du and du["estado"] != "desconhecido")
+                if resolvida:
+                    resolvidas += 1
+                else:
+                    estado_div += 1
                 divergencias.append({"id": a["id"], "onde": "estado", "veredito": au["estado"]["veredito"],
                                      "texto": f'{fx["ficha"]["estado"]["valor"]} deveria ser {au["estado"]["valor_correto"]}: {au["estado"]["motivo"]}',
-                                     "prova": au["estado"]["prova"]})
+                                     "prova": au["estado"]["prova"], "uso": du, "resolvida": resolvida})
+            if r["divergencias"] - (1 if resolvida else 0) > 0:
+                com_div += 1
             for it in au.get("itens", []):
                 if it["veredito"] == "confirmado":
                     continue
@@ -261,9 +298,10 @@ class Estado:
                 divergencias.append({"id": a["id"], "onde": f'{it["secao"]} {it["indice"]}', "veredito": it["veredito"],
                                      "original": original.get("texto") or original.get("efeito") or original.get("alvo") or "",
                                      "texto": it["correcao"], "prova": it["prova"]})
-        divergencias.sort(key=lambda d: (d["onde"] != "estado", peso.get(d["veredito"], 3)))
+        divergencias.sort(key=lambda d: (d["onde"] != "estado", bool(d.get("resolvida")), peso.get(d["veredito"], 3)))
         return {"fichas": fichas, "auditadas": auditadas, "desatualizadas": desatualizadas, "vereditos": cont,
-                "estados_divergentes": estado_div, "fichas_com_divergencia": com_div, "com_prova_ruim": prova_ruim,
+                "estados_divergentes": estado_div, "resolvidas_pela_conferencia_de_uso": resolvidas,
+                "fichas_com_divergencia": com_div, "com_prova_ruim": prova_ruim,
                 "total_divergencias": len(divergencias), "divergencias": divergencias[:limite]}
 
     @staticmethod
@@ -323,6 +361,11 @@ class Estado:
             a = self.auditoria(pasta, limite=0)
             a.pop("divergencias")
             r["rodada"]["auditoria"] = a
+            u = uso.ler(pasta)
+            r["rodada"]["uso"] = ({k: u.get(k) for k in ("versao", "gerado_em", "resumo", "ligacoes", "alcancados_pela_frente",
+                                                         "entradas_frente", "arquivos_diferentes")}
+                                  | {"para_olhar": (u.get("para_olhar") or [])[:50], "arquivos_diferentes": len(u.get("arquivos_diferentes") or [])}
+                                  if u else None)
             r["rodada"]["fluxos"] = self.fluxos(pasta, s)
         return r
 
@@ -340,24 +383,43 @@ class Estado:
         for f in (pasta / "fichas").glob("*.json") if (pasta / "fichas").exists() else []:
             try:
                 x = json.loads(f.read_text(encoding="utf-8"))
-                fichas[x["id"]] = (x["ficha"]["estado"]["valor"], x["conferencia_mecanica"]["ok"])
+                fichas[x["id"]] = (x["ficha"]["estado"]["valor"], x["conferencia_mecanica"]["ok"], auditor.sha_ficha(x["ficha"]))
             except Exception:
                 pass
         auds = {}
         for f in (pasta / "auditorias").glob("*.json") if (pasta / "auditorias").exists() else []:
             try:
                 x = json.loads(f.read_text(encoding="utf-8"))
-                auds[x["id"]] = x["resumo"]["divergencias"]
+                auds[x["id"]] = (x["resumo"]["divergencias"], x["auditoria"]["estado"].get("valor_correto"), x.get("ficha_sha"))
             except Exception:
                 pass
+        por_uso = (uso.ler(pasta) or {}).get("fichas", {})
+
+        def efetivo(oid: str, fx) -> tuple[str | None, str | None]:
+            """Estado que vale: o da conferência de uso, senão o da auditoria em vigor, senão o da ficha."""
+            if not fx:
+                return None, None
+            valor, fonte = fx[0], "ficha"
+            au = auds.get(oid)
+            if au and au[2] == fx[2] and au[1]:
+                valor, fonte = au[1], "auditoria"
+            du = por_uso.get(oid)
+            if valor == "desconhecido" and du and du["estado"] != "desconhecido":
+                valor, fonte = du["estado"], "uso"
+            return valor, fonte
         saida = []
         for oid, o in inv["objetos"].items():
             fx = fichas.get(oid)
+            valor, fonte = efetivo(oid, fx)
+            au = auds.get(oid)
+            div = au[0] if au else None
+            if div and fonte == "uso":
+                div -= 1  # a divergência do estado foi resolvida pela conferência de uso
             saida.append({"id": oid, "tipo": o["tipo"], "linhas": o.get("linhas", 0), "entra": n_in.get(oid, 0), "sai": n_out.get(oid, 0),
                           "classe": ("esperando_banco" if o.get("origem") == "referenciado_no_codigo"
                                      else "mecanica" if not precisa_ia(o, s.tipos_com_ia) else "ficha" if fx else "sem_ficha"),
-                          "estado": fx[0] if fx else None, "prova_ok": fx[1] if fx else None,
-                          "auditada": oid in auds, "divergencias": auds.get(oid)})
+                          "estado": valor, "estado_fonte": fonte, "estado_ficha": fx[0] if fx else None,
+                          "prova_ok": fx[1] if fx else None, "auditada": oid in auds, "divergencias": div})
         return saida
 
     def objeto(self, nome_rodada: str | None, oid: str) -> dict:
@@ -376,7 +438,7 @@ class Estado:
         return {"objeto": o, "sai": [a for a in inv["arestas"] if a["de"] == oid][:300],
                 "entra": [a for a in inv["arestas"] if a["para"] == oid][:300],
                 "avisos": [a for a in inv["avisos"] if a.get("alvo") == oid or a.get("de") == oid], "ficha": ficha,
-                "auditoria": aud}
+                "auditoria": aud, "uso": ((uso.ler(pasta) or {}).get("fichas") or {}).get(oid)}
 
     def estimativa(self, nome_rodada: str | None, amostra: int | None) -> dict:
         pasta = self.rodada(nome_rodada)
@@ -635,6 +697,8 @@ def servir(sistema: str = "trilo") -> None:
                                         f"provas que não conferem nas fichas: {r['provas_ruins_nas_fichas_antes']} antes, {r['depois']} agora")
         except Exception as e:
             est.evento("aviso", f"não consegui refazer a conferência das provas: {e}")
+        # a conferência de uso também é mecânica: refeita a cada abertura, com a regra da versão que abriu
+        est.conferir_uso(est.rodada())
     threading.Thread(target=reconferir_ao_abrir, daemon=True).start()
     try:
         srv.serve_forever()

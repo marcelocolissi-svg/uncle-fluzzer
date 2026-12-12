@@ -100,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     he.add_argument("sistema")
     rc = sub.add_parser("reconferir", help="refaz, sem IA, a conferência das provas da última rodada")
     rc.add_argument("sistema")
+    cu = sub.add_parser("conferir-uso", help="conferência de uso, sem IA: acha a linha que usa cada peça importada")
+    cu.add_argument("sistema")
+    cu.add_argument("--rodada", help="nome da rodada (padrão: a última)")
     a = p.parse_args(argv)
     if a.comando in (None, "app"):
         app()
@@ -147,6 +150,20 @@ def main(argv: list[str] | None = None) -> int:
         pasta = est.rodada()
         dados = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
         print(json.dumps(reconferir(pasta, repo_da_rodada(dados, s)), ensure_ascii=False))
+    elif a.comando == "conferir-uso":
+        from . import uso
+        from .servidor import Estado, repo_da_rodada
+        est = Estado(a.sistema)
+        s = config.carregar(a.sistema)
+        pasta = est.rodada(a.rodada)
+        if not pasta:
+            print("rodada não encontrada", file=sys.stderr)
+            return 1
+        dados = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+        r = uso.conferir(pasta, repo_da_rodada(dados, s), s.pasta_frente)
+        print(json.dumps({k: r[k] for k in ("resumo", "ligacoes", "alcancados_pela_frente", "segundos")}
+                         | {"arquivos_diferentes": len(r["arquivos_diferentes"]), "saida": str(pasta / "uso.json")},
+                         ensure_ascii=False, indent=1))
     elif a.comando in ("estimar", "cobertura"):
         from .servidor import Estado
         est = Estado(a.sistema)

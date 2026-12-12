@@ -10,3 +10,4 @@ Cada decisão de arquitetura é um registro curto: contexto, decisão, consequê
 | [0004](0004-escopo-da-ia-e-conferencia-das-provas.md) | O que recebe ficha da IA e a conferência mecânica das provas | aceita em 11/12 |
 | [0005](0005-foto-do-banco-fora-do-lovable.md) | Foto do banco gerada pelo conector do banco, conferida por md5, guardada fora do repositório do Trilo até decisão | aceita em 11/12 |
 | [0006](0006-auditor-e-rastreador.md) | Auditor por ficha (veredito e prova por item, vale só para a ficha que leu) e rastreador com ferramentas pela API, cache e teto, por fluxo de negócio | aceita em 11/12 |
+| [0007](0007-conferencia-de-uso-sem-ia.md) | Conferência de uso sem IA: a linha que usa cada import e o alcance a partir das entradas decidem as fichas que a auditoria deixou "desconhecido" | aceita em 12/12 |

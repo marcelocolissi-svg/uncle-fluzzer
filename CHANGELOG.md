@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.2.5, 12/12/2026
+- **Conferência de uso, sem IA** (`uncle/uso.py`, [ADR 0007](docs/decisoes/0007-conferencia-de-uso-sem-ia.md)). Para cada import, lê o arquivo que importa e acha a linha que desenha, chama ou passa adiante o que veio (import só de tipo, comentário, texto entre aspas e texto do JSX não contam); segue reexportação e `lazy(() => import(...))`; anda da entrada da frente (`src/main.tsx`) e de cada função do servidor só pelos usos achados. As fichas que a auditoria deixou "desconhecido" voltam a "ligado" com a linha de uso como prova, ficam "sem uso" (ninguém importa, importado sem uso, só os testes ou só peças fora do alcance usam) ou continuam "desconhecido" com o motivo (dúvida do banco ou de rotina). Fichas e auditorias não mudam; o resultado fica em `uso.json` na pasta da rodada.
+- Refeita sozinha ao abrir o Uncle e no fim do cartógrafo e do auditor, e por `python -m uncle conferir-uso trilo`. Arquivo que mudou desde o inventário fica de fora (o outro fim de linha, CRLF ou LF, não conta como mudança).
+- Painel: o mapa mostra o estado que vale (conferência de uso, senão auditoria, senão ficha); o cartão de divergências conta à parte as de estado resolvidas pela conferência, mostra o resultado dela em cada uma e lista onde o código discorda da auditoria ("para olhar", sem mudar o estado); a gaveta mostra a prova e o caminho desde a entrada.
+- No Trilo (rodada de 11/12, auditoria de 12/12): das 91 fichas desconhecidas, 68 voltam a ligado, 2 ficam sem uso e 21 continuam desconhecidas; as divergências de estado caem de 116 para 53. Validação: nas 2.564 ligações por import estático, o leitor concordou em todas com o que o TypeScript 5.9 apaga ao compilar.
+
 ## 0.2.4, 12/12/2026
 - Auditor por parte do sistema: tudo, só o back-end (servidor, banco, rotinas, tabelas e código compartilhado) ou só o front-end (telas, componentes, hooks e bibliotecas), com a contagem de fichas de cada parte no diálogo. Pedido do Marcelo: back-end agora, direto; front-end depois, em lote.
 - Estimativas com 2,2 caracteres por token em vez de 3: medida contra as 20 auditorias reais, a conta antiga subestimava a entrada em cerca de 35% (o mesmo motivo de o cartógrafo ter saído acima do previsto em 11/12).

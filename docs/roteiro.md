@@ -4,7 +4,7 @@
 |---|---|---|
 | 0.0 | Inventário mecânico do repositório e leitor da foto do banco | feito em 11/12 |
 | 0.1 | Instalador e ícone no Windows, painel local com a rodada ao vivo, cartógrafo pela API (direto e em lote, com estimativa e teto), conferência mecânica das provas e medida de cobertura | feito em 11/12; rodada completa do Trilo (851 fichas) no mesmo dia |
-| 0.2 | Auditor e rastreador; divergências para decisão no painel | feito em 11/12, à espera da primeira rodada real |
+| 0.2 | Auditor e rastreador; divergências para decisão no painel; conferência de uso sem IA (0.2.5) | feito em 11/12; auditoria completa do Trilo em 12/12; conferência de uso em 12/12 |
 | 0.3 | Visões geradas: C4, grafo de chamadas, fluxos BPMN, relatório de saúde; publicação no repositório do sistema | próxima |
 | 0.4 | Rodadas por diferença, agendadas (mudança no repositório e uma por noite para o banco) | |
 | 0.5 | Segundo sistema (Isaac ou implantação de cliente) só por configuração | |
