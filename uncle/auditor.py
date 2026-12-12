@@ -19,7 +19,7 @@ from .cartografo import (CARACTERES_POR_TOKEN, ESTADOS, Cartografo, chave_objeto
 SECOES = ["afirmacoes", "riscos", "dispara", "e_disparado_por"]
 VEREDITOS = ["confirmado", "corrigido", "sem_prova", "falso"]
 MAX_SAIDA = 12000
-SAIDA_ESTIMADA = 2000
+SAIDA_ESTIMADA = 4000  # a amostra de 11/12 saiu com cerca de 3.800 tokens por auditoria
 
 ESQUEMA = {
     "type": "object",
@@ -130,7 +130,7 @@ def estimar(pasta: Path, inv: dict, repo: Path, sistema_txt: str, ids: list[str]
     por_modelo = {m: {"nome": p["nome"], "lote": round(precos.custo(m, entrada, saida, True), 2),
                       "direto": round(precos.custo(m, entrada, saida, False), 2)} for m, p in precos.MODELOS.items()}
     return {"objetos": len(ids), "tokens_entrada": entrada, "tokens_saida": saida, "por_modelo": por_modelo,
-            "nota": "estimativa conservadora (3 caracteres por token, 2.000 tokens de saída por auditoria)"}
+            "nota": "estimativa conservadora (3 caracteres por token, 4.000 tokens de saída por auditoria)"}
 
 
 def resumo(auditoria: dict, ficha: dict) -> dict:

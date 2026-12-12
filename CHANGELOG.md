@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.2.3, 12/12/2026
+- Conferência das provas lê os formatos que o rastreador usou nos cinco fluxos de 12/12: ponto e vírgula entre provas, trecho solto do mesmo arquivo ("x.ts:191-215, 287-331", "x.ts:441 e :486"), observação entre parênteses e caminho sem a pasta de cima ("zernio-webhook/index.ts:30"). Refeita sozinha ao abrir o Uncle.
+- Estimativa do auditor com 4.000 tokens de saída por ficha (a amostra de 20 saiu com cerca de 3.800 e custou quase o dobro do previsto).
+
 ## 0.2.2, 11/12/2026
 - Conferência mecânica aceita várias provas no mesmo campo, separadas por vírgula, e exige que todas confiram. No primeiro fluxo rastreado, as 16 "provas que não conferem" eram todas desse formato.
 - Fluxo da resposta da Júlia começa pelo `zernio-webhook`, pelo `ai-reply` e pelos balões; o `zernio-send-message` saiu (só serve ao envio manual da tela, achado pelo próprio rastreador).

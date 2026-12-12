@@ -212,27 +212,49 @@ def estimar(inv: dict, repo: Path, sistema_txt: str, tipos: list[str], ids: list
 RE_PROVA = re.compile(r"^(?P<arq>[^:\s]+):(?P<ini>\d+)(?:-(?P<fim>\d+))?$")
 
 
-def prova_valida(p: str, inv: dict, repo: Path, linhas_cache: dict) -> bool:
-    """Prova no formato caminho:linha, caminho:ini-fim ou catalogo:<id>, apontando para algo que existe."""
-    p = (p or "").strip()
-    if "," in p:  # várias provas no mesmo campo: todas precisam conferir
-        partes = [x.strip() for x in p.split(",") if x.strip()]
-        return bool(partes) and all(prova_valida(x, inv, repo, linhas_cache) for x in partes)
+PREFIXOS_CURTOS = ("supabase/functions/", "src/")  # prova que cita "zernio-webhook/index.ts:30" sem a pasta de cima
+
+
+def _uma_prova(p: str, inv: dict, repo: Path, linhas_cache: dict) -> tuple[bool, str | None]:
     if p.startswith("catalogo:"):
         o = inv["objetos"].get(p[9:])
-        return bool(o and o.get("origem") == "catalogo_do_banco")
+        return bool(o and o.get("origem") == "catalogo_do_banco"), None
     m = RE_PROVA.match(p)
     if not m:
-        return False
+        return False, None
     arq = m["arq"]
     if arq not in linhas_cache:
+        caminho = repo / arq
+        if not caminho.is_file():
+            caminho = next((repo / (pre + arq) for pre in PREFIXOS_CURTOS if (repo / (pre + arq)).is_file()), caminho)
         try:
-            linhas_cache[arq] = (repo / arq).read_text(encoding="utf-8", errors="replace").count("\n") + 1
+            linhas_cache[arq] = caminho.read_text(encoding="utf-8", errors="replace").count("\n") + 1
         except OSError:
             linhas_cache[arq] = 0
     n = linhas_cache[arq]
     ini, fim = int(m["ini"]), int(m["fim"] or m["ini"])
-    return 1 <= ini <= fim <= n
+    return 1 <= ini <= fim <= n, arq
+
+
+def prova_valida(p: str, inv: dict, repo: Path, linhas_cache: dict) -> bool:
+    """Prova no formato caminho:linha, caminho:ini-fim ou catalogo:<id>, apontando para algo que existe.
+
+    Aceita várias provas no mesmo campo, separadas por vírgula ou ponto e vírgula (todas precisam conferir),
+    um trecho solto depois de uma prova do mesmo arquivo ("x.ts:191-215, 287-331" ou "x.ts:441 e :486")
+    e ignora observações entre parênteses."""
+    p = re.sub(r"\s*\([^)]*\)", "", (p or "")).strip()
+    partes = [x.strip() for x in re.split(r"[;,]|\s+e\s+", p) if x.strip()]
+    if not partes:
+        return False
+    ultimo = None
+    for parte in partes:
+        if ultimo and re.fullmatch(r":?\d+(?:-\d+)?", parte):
+            parte = f"{ultimo}:{parte.lstrip(':')}"
+        ok, arq = _uma_prova(parte, inv, repo, linhas_cache)
+        if not ok:
+            return False
+        ultimo = arq or ultimo
+    return True
 
 
 def conferir(ficha: dict, inv: dict, repo: Path, linhas_cache: dict) -> dict:
