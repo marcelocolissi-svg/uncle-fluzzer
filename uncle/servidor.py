@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import VERSAO, anthropic_api, auditor, cobertura, config, heranca, inventario, precos, rastreador, uso
+from . import VERSAO, anthropic_api, auditor, cobertura, config, heranca, inventario, precos, rastreador, uso, visoes
 from .cartografo import Cartografo, alvos_com_ia, chave_objeto, estimar, precisa_ia
 
 
@@ -136,6 +136,27 @@ class Estado:
             h = heranca.herdar(pasta, antiga, repo_da_rodada(dados, s), f"{s.titulo}. {s.descricao}", s.tipos_com_ia)
             self.evento("feita", f"{h['herdadas']} fichas herdadas da rodada {antiga.name} (contexto idêntico); "
                                  f"{len(h['mudaram'])} mudaram e precisam do cartógrafo")
+
+    def visao(self, nome_rodada: str | None) -> "visoes.Rodada | None":
+        """Dados das visões da rodada, guardados por 30 s ou até a conferência de uso ou um fluxo mudar."""
+        pasta = self.rodada(nome_rodada)
+        if not pasta:
+            return None
+        def mt(p: Path) -> float:
+            try:
+                return p.stat().st_mtime
+            except OSError:
+                return 0.0
+        chave = (str(pasta), mt(pasta / "uso.json"), mt(pasta / "auditor.json"), mt(pasta / "cartografo.json"), mt(pasta / "fluxos"),
+                 mt(pasta / "rastreador.json"))
+        c = getattr(self, "_visao", None)
+        if c and c[0] == chave and time.time() - c[1] < 30:
+            return c[2]
+        s = config.carregar(self.sistema)
+        inv = json.loads((pasta / "inventario.json").read_text(encoding="utf-8"))
+        rd = visoes.Rodada(pasta, repo_da_rodada(inv, s))
+        self._visao = (chave, time.time(), rd)
+        return rd
 
     def conferir_uso(self, pasta: Path | None, sempre_avisar: bool = False) -> dict | None:
         """Conferência de uso (sem IA, segundos): refeita na abertura e depois do cartógrafo e do auditor."""
@@ -556,9 +577,50 @@ def _handler(est: Estado):
                     pasta = est.rodada(q.get("rodada"))
                     return self._json(est.auditoria(pasta, limite=400) if pasta else {"erro": "sem rodada"})
                 if u.path == "/api/fluxo":
-                    pasta = est.rodada(q.get("rodada"))
-                    arq = pasta / "fluxos" / f"{chave_objeto(q['id'])}.json" if pasta else None
-                    return self._json(json.loads(arq.read_text(encoding="utf-8")) if arq and arq.exists() else {"erro": "fluxo ainda não rastreado"})
+                    # o rastreador grava fluxos/<id>.json; até a 0.2.5 este pedido procurava outro nome e não achava
+                    rd = est.visao(q.get("rodada"))
+                    r = rd.fluxos().get(q.get("id", "")) if rd else None
+                    return self._json(r or {"erro": "fluxo ainda não rastreado"}, 200 if r else 404)
+                if u.path == "/api/visao/sistema":
+                    rd = est.visao(q.get("rodada"))
+                    if not rd:
+                        return self._json({"erro": "rode o inventário primeiro"}, 404)
+                    return self._json(visoes.modelo_sistema(rd, config.carregar(est.sistema).titulo))
+                if u.path == "/api/visao/fluxos":
+                    rd = est.visao(q.get("rodada"))
+                    return self._json([{"id": k, "titulo": r.get("titulo", k), "falhas": len(r["relatorio"].get("pontos_de_falha", [])),
+                                        "passos": len(r["relatorio"].get("passos", []))} for k, r in (rd.fluxos() if rd else {}).items()])
+                if u.path == "/api/visao/fluxo":
+                    rd = est.visao(q.get("rodada"))
+                    m = visoes.modelo_fluxo(rd, q.get("id", "")) if rd else {"erro": "sem rodada"}
+                    if "erro" not in m:
+                        m["medidas"] = {"col": visoes.COL, "tarefa_l": visoes.TAREFA_L, "tarefa_a": visoes.TAREFA_A,
+                                        "raia_a": visoes.RAIA_A, "cabeca": visoes.CABECA, "esq": visoes.ESQ}
+                    return self._json(m, 404 if "erro" in m else 200)
+                if u.path == "/api/visao/fluxo.bpmn":
+                    rd = est.visao(q.get("rodada"))
+                    m = visoes.modelo_fluxo(rd, q.get("id", "")) if rd else {"erro": "sem rodada"}
+                    if "erro" in m:
+                        return self._json(m, 404)
+                    corpo = visoes.bpmn_xml(m).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("content-type", "application/xml; charset=utf-8")
+                    self.send_header("content-disposition", f'attachment; filename="trilo-{m["id"]}.bpmn"')
+                    self.send_header("content-length", str(len(corpo)))
+                    self.end_headers()
+                    self.wfile.write(corpo)
+                    return
+                if u.path == "/api/visao/peca":
+                    rd = est.visao(q.get("rodada"))
+                    v = visoes.vizinhanca(rd, q.get("id", "")) if rd else {"erro": "sem rodada"}
+                    return self._json(v, 404 if "erro" in v else 200)
+                if u.path == "/api/trecho":
+                    rd = est.visao(q.get("rodada"))
+                    if not rd:
+                        return self._json({"erro": "sem rodada"}, 404)
+                    t = visoes.trecho(rd.repo, rd.inv, q.get("arquivo", ""), int(q.get("ini") or 1), int(q.get("fim") or q.get("ini") or 1),
+                                      int(q.get("contexto") or 6))
+                    return self._json(t, 404 if "erro" in t else 200)
             except Exception as e:
                 traceback.print_exc()
                 return self._json({"erro": str(e)}, 500)

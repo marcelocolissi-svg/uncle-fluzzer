@@ -846,10 +846,27 @@ def conferir(pasta: Path, repo: Path, frente: str = "src") -> dict:
              "ligacoes": {"imports": len(lig), **res_lig},
              "alcancados_pela_frente": len(pai_frente),
              "resumo": {"desconhecidas": len(alvos), **cont, "por_regra": regras, "para_olhar": len(para_olhar)},
-             "fichas": decisoes, "para_olhar": para_olhar}
+             "fichas": decisoes, "para_olhar": para_olhar,
+             # resultado de cada import (de, para, resultado, linha do uso): as visões da 0.3 desenham só o que é usado
+             "imports": [[de, para, r["resultado"], r.get("prova", "") if r["resultado"] == "usa" else ""]
+                         for (de, para), r in sorted(lig.items())]}
     tmp = pasta / "uso.json.tmp"
     tmp.write_text(json.dumps(saida, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(pasta / "uso.json")
+    return saida
+
+
+def estados_efetivos(pasta: Path) -> dict[str, tuple[str, str]]:
+    """O estado que vale para cada ficha: o da conferência de uso quando a auditoria deixou "desconhecido" e a
+    conferência decidiu, senão o da auditoria em vigor, senão o da ficha. (estado, fonte)."""
+    finais = estados_finais(pasta)
+    por_uso = (ler(pasta) or {}).get("fichas", {})
+    saida = {}
+    for oid, (v, fonte) in finais.items():
+        d = por_uso.get(oid)
+        if v == "desconhecido" and d and d["estado"] != "desconhecido":
+            v, fonte = d["estado"], "uso"
+        saida[oid] = (v, fonte)
     return saida
 
 

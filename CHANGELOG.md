@@ -1,5 +1,14 @@
 # Histórico
 
+## 0.3.0, 12/12/2026
+- **Visões interativas, sem IA** (`uncle/visoes.py`, [ADR 0008](docs/decisoes/0008-visoes-interativas-sem-ia.md)), num cartão novo do painel com duas abas.
+- **Fluxos em BPMN 2.0:** os fluxos do rastreador em raias por peça, com zoom, arrastar e o cabeçalho das raias preso à esquerda. O passo abre o texto, a prova com o trecho do código (linhas marcadas, "mais contexto") e a ficha da peça, e se expande para mostrar o que a peça aciona. A falha abre o efeito no lead e o código exato, e o desenho esmaece o que vem depois dela, deixando o caminho desde o início do fluxo. Botão **Baixar .bpmn**: o fluxo em BPMN 2.0 com diagrama, falhas como eventos de erro com nota, para o Camunda Modeler ou o bpmn.io.
+- **Mapa mental:** o sistema por camadas (com grupos por pasta e a cor do estado de cada peça) e a investigação de uma peça, com quem a aciona à esquerda e o que ela aciona à direita, cada nó expansível, e o botão **caminho até a origem** (entrada da frente, rotina, função chamada de fora ou algo que nada aciona). As falhas dos fluxos aparecem marcadas nas peças e levam ao fluxo.
+- A peça que o rastreador escreve em texto livre é ligada ao objeto do inventário; cada falha é presa ao passo mais perto pelas linhas (no Trilo, 69 de 73; as outras 4 aparecem à parte).
+- `uso.json` guarda o resultado de cada import; o painel lê o estado que vale de um só lugar (`uso.estados_efetivos`).
+- Rotas novas: `/api/visao/fluxos`, `/api/visao/fluxo`, `/api/visao/fluxo.bpmn`, `/api/visao/sistema`, `/api/visao/peca` e `/api/trecho` (só lê arquivos do inventário).
+- Correção: `/api/fluxo` procurava o relatório por outro nome de arquivo desde a 0.2.0, e o clique no cartão de fluxos não abria nada. Agora o clique leva ao fluxo em BPMN, e o relatório em texto continua a um clique.
+
 ## 0.2.5, 12/12/2026
 - **Conferência de uso, sem IA** (`uncle/uso.py`, [ADR 0007](docs/decisoes/0007-conferencia-de-uso-sem-ia.md)). Para cada import, lê o arquivo que importa e acha a linha que desenha, chama ou passa adiante o que veio (import só de tipo, comentário, texto entre aspas e texto do JSX não contam); segue reexportação e `lazy(() => import(...))`; anda da entrada da frente (`src/main.tsx`) e de cada função do servidor só pelos usos achados. As fichas que a auditoria deixou "desconhecido" voltam a "ligado" com a linha de uso como prova, ficam "sem uso" (ninguém importa, importado sem uso, só os testes ou só peças fora do alcance usam) ou continuam "desconhecido" com o motivo (dúvida do banco ou de rotina). Fichas e auditorias não mudam; o resultado fica em `uso.json` na pasta da rodada.
 - Refeita sozinha ao abrir o Uncle e no fim do cartógrafo e do auditor, e por `python -m uncle conferir-uso trilo`. Arquivo que mudou desde o inventário fica de fora (o outro fim de linha, CRLF ou LF, não conta como mudança).

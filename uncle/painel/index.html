@@ -155,6 +155,49 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
 .lista-fluxos input{width:auto;margin-top:3px}
 .aviso-fim.ver{transform:translateX(-50%) translateY(0)}
 .aviso-fim.ok{border-color:rgba(52,211,153,.5)}.aviso-fim.ruim{border-color:rgba(251,191,36,.55)}
+/* visões (0.3.0) */
+.visoes{scroll-margin-top:90px}.visoes .cab{flex-wrap:wrap}
+.abas{display:flex;gap:6px;margin-left:10px}.abas button.sel{border-color:var(--marca);color:var(--marca2);background:rgba(167,139,250,.08)}
+.vz-ferr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.vz-ferr button{padding:7px 11px}
+.vz-barra{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px;color:var(--apoio);margin:4px 0 10px;min-height:22px}
+.vz-barra a{color:var(--marca2);cursor:pointer}.vz-barra label{display:flex;gap:6px;align-items:center;cursor:pointer}.vz-barra input{width:auto;margin:0}
+.vz-leg{display:flex;gap:12px;flex-wrap:wrap;margin-left:auto}.vz-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.vz-corpo{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;height:660px}
+.vz-tela{position:relative;background:var(--fundo2);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+.vz-dica{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--fraco);pointer-events:none}
+#vz-svg{width:100%;height:100%;display:block;cursor:grab;user-select:none;touch-action:none}#vz-svg.arrastando{cursor:grabbing}
+.vz-lado{background:var(--fundo2);border:1px solid var(--linha);border-radius:14px;padding:16px 18px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:14px}
+.vz-lado h4{margin:0 0 6px;font:600 12px Inter,sans-serif;color:var(--apoio);letter-spacing:.06em;text-transform:uppercase}
+.vz-lado h3{margin:0;font:700 17px var(--t);word-break:break-word}
+.vz-lado .bloco{border-top:1px solid #1C2633;padding-top:12px}
+.vz-lado .acoes{display:flex;gap:6px;flex-wrap:wrap}.vz-lado .acoes button{padding:6px 10px;font-size:12px}
+.vz-falha-c{border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.06);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.vz-falha-c.sel{border-color:var(--falha);background:rgba(248,113,113,.12);cursor:default}
+.vz-falha-c b{color:#FCA5A5}.vz-falha-c .ef{margin-top:4px;color:var(--apoio)}
+.vz-passo-l{display:flex;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer;align-items:baseline}.vz-passo-l:hover{background:#161E29}
+.vz-passo-l .n{font:700 12px var(--t);color:var(--apoio);min-width:20px}.vz-passo-l.at{background:#161E29;outline:1px solid #2A3747}
+.vz-prova{font:12px ui-monospace,Consolas,monospace;padding:3px 8px;border-radius:6px;margin:4px 4px 0 0}
+.vz-prova.aberta{border-color:var(--marca);color:var(--marca2)}
+.vz-cod{margin:6px 0 2px;background:#090D12;border:1px solid var(--linha);border-radius:8px;padding:8px 0;font:12px/1.55 ui-monospace,Consolas,monospace;overflow:auto;max-height:360px}
+.vz-cod div{white-space:pre;padding:0 10px 0 0;color:#C9D3DD}.vz-cod div.m{background:rgba(248,113,113,.13);box-shadow:inset 2px 0 0 var(--falha)}
+.vz-cod span{color:var(--fraco);display:inline-block;width:46px;text-align:right;margin-right:12px;user-select:none}
+.vz-cod-pe{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--fraco)}.vz-cod-pe a{color:var(--marca2);cursor:pointer}
+.vz-orig{font-size:12px;line-height:1.7}.vz-orig a{color:var(--marca2);cursor:pointer}
+.vz-raia{fill:none;stroke:#1C2633}.vz-raia-cab{fill:#0F151D;stroke:#1C2633}
+.vz-tipo{fill:#8B98A7;font:11px Inter,sans-serif}.vz-nome{fill:#E6EDF3;font:600 13px Inter,sans-serif}.vz-nf{fill:#FCA5A5;font:600 11px Inter,sans-serif}
+.vz-tarefa{fill:#121821;stroke:#2A3747;stroke-width:1}.vz-tarefa.sel{stroke:#E6EDF3;stroke-width:2}
+.vz-ord{fill:#8B98A7;font:700 12px "Space Grotesk",Inter,sans-serif}.vz-rot{fill:#E6EDF3;font:12px Inter,sans-serif}
+.vz-mais{fill:#0E131A;stroke:#3A4A5E}.vz-mais-t{fill:#C4B5FD;font:700 14px Inter,sans-serif}
+.vz-falha{fill:#3B1517;stroke:#F87171;stroke-width:1.5}.vz-falha.sel{fill:#F87171}.vz-falha-t{fill:#FCA5A5;font:700 11px Inter,sans-serif}.vz-falha.sel+.vz-falha-t{fill:#1A0B0B}
+.vz-dim{opacity:.28}.vz-fluxo{stroke:#5B6B7E;stroke-width:1.5;fill:none}.vz-evento{fill:#0E131A;stroke:#8B98A7;stroke-width:1.5}.vz-evento.fim{stroke-width:4}
+.vz-clic{cursor:pointer}.vz-clic:hover .vz-tarefa{stroke:#C4B5FD}.vz-clic:hover .vz-raia-cab{fill:#131B25}
+.vz-item{fill:#161E29;stroke:#233041}.vz-clic:hover .vz-item{stroke:#C4B5FD}.vz-item-t{fill:#B6C2CF;font:12px Inter,sans-serif}
+.mm-no rect{fill:#121821;stroke:#2A3747}.mm-no.centro rect{fill:#1A2230;stroke:#C4B5FD;stroke-width:1.5}.mm-no.sel rect{stroke:#E6EDF3;stroke-width:2}
+.mm-no.caminho rect{stroke:#E6EDF3}.mm-no.grupo rect{fill:#0F151D}.mm-no.fraco{opacity:.55}
+.mm-t{fill:#E6EDF3;font:13px Inter,sans-serif}.mm-c{fill:#8B98A7;font:11px Inter,sans-serif}.mm-r{fill:#6B7785;font:11px Inter,sans-serif}
+.mm-aresta{fill:none;stroke:#334155;stroke-width:1.2}.mm-aresta.fraca{stroke-dasharray:4 4}.mm-aresta.caminho{stroke:#E6EDF3;stroke-width:2.2}
+.mm-tg{fill:#0E131A;stroke:#3A4A5E}.mm-tg-t{fill:#C4B5FD;font:700 13px Inter,sans-serif}
+@media (max-width:1100px){.vz-corpo{grid-template-columns:1fr;height:auto}.vz-tela{height:560px}.vz-lado{max-height:620px}}
 @media (max-width:1000px){header.topo,main{padding-left:16px;padding-right:16px}.passos{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -219,6 +262,26 @@ dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto
     <section class="card" style="flex:1 1 380px">
       <div class="cab"><h2>Fluxos</h2><span class="esp"></span><span class="etq" id="fx-etq">0 de 0</span></div>
       <div id="fx-lista"></div>
+    </section>
+  </div>
+
+  <div class="linha">
+    <section class="card visoes" id="visoes" style="flex:1 1 100%">
+      <div class="cab"><h2>Visões</h2>
+        <div class="abas" id="vz-abas"><button data-v="fluxo" class="sel">Fluxos em BPMN</button><button data-v="mapa">Mapa mental</button></div>
+        <span class="esp"></span>
+        <div class="vz-ferr">
+          <select id="vz-fluxo" title="Fluxo"></select>
+          <button id="vz-bpmn" title="Baixa o fluxo em BPMN 2.0, para abrir no Camunda Modeler ou no bpmn.io">Baixar .bpmn</button>
+          <button id="vz-ajustar" title="Mostrar tudo">Ajustar</button><button id="vz-menos" title="Diminuir">−</button><button id="vz-mais" title="Aumentar">+</button>
+        </div>
+      </div>
+      <div class="vz-barra" id="vz-barra"></div>
+      <div class="vz-corpo">
+        <div class="vz-tela"><svg id="vz-svg" aria-label="Diagrama"><defs><marker id="vz-seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#5B6B7E"/></marker></defs><g id="vz-g"></g><g id="vz-g2"></g></svg>
+          <div class="vz-dica" id="vz-dica">Arraste para mover · roda do mouse para aproximar</div></div>
+        <aside class="vz-lado" id="vz-lado"><div class="cinza">Carregando…</div></aside>
+      </div>
     </section>
   </div>
 
@@ -345,7 +408,7 @@ function desenhar(){
   const C=R&&R.cartografo;
   $("b-parar").style.display=T&&/^(cartógrafo|auditor|rastreador)/.test(T.nome)?"":"none";
   if(T)$("b-parar").textContent="Parar o "+T.nome.split(" ")[0];
-  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();proximo(R,T,C);fimDeTarefa(T);divergencias(R);fluxos(R);
+  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();proximo(R,T,C);fimDeTarefa(T);divergencias(R);fluxos(R);vzIniciar(R);
   if(R&&(!objetos.length||objetos._rodada!==R.nome||(C&&C.situacao==="rodando")||T))carregarObjetos(R.nome);
 }
 let tarefaAntes=null,avisoTimer=null;
@@ -482,7 +545,8 @@ function fluxos(R){
   $("fx-lista").innerHTML=F.map(f=>`<div class="fx" data-id="${esc(f.id)}"><span><b>${esc(f.titulo)}</b>${f.feito?`<div class="cinza" style="font-size:12px;margin-top:3px">${fmt(f.passos)} passos, ${fmt(f.pontos_de_falha)} pontos de falha, ${fmt(f.divergencias)} divergências com as fichas, ${usd(f.custo_usd)}${f.prova_ok?"":' <span class="ruim-p">prova a conferir</span>'}</div>`:""}</span>
     <span class="etq ${f.feito?(f.pontos_de_falha?"amarela":"verde"):"cinza2"}">${f.feito?(f.pontos_de_falha?f.pontos_de_falha+" falhas":"sem falha"):"não rastreado"}</span></div>`).join("")||`<div class="vazio">Nenhum fluxo definido no arquivo do sistema.</div>`;
 }
-$("fx-lista").addEventListener("click",async e=>{const d=e.target.closest(".fx");if(!d)return;const f=(E.rodada.fluxos||[]).find(x=>x.id===d.dataset.id);if(!f||!f.feito)return;
+$("fx-lista").addEventListener("click",e=>{const d=e.target.closest(".fx");if(!d)return;const f=(E.rodada.fluxos||[]).find(x=>x.id===d.dataset.id);if(!f||!f.feito)return;vzIrFluxo(f.id)});
+async function relatorioFluxo(id){const f=(E.rodada.fluxos||[]).find(x=>x.id===id);if(!f||!f.feito)return;
   const r=await api(`/api/fluxo?rodada=${encodeURIComponent(E.rodada.nome)}&id=${encodeURIComponent(f.id)}`),x=r.relatorio,ruins=new Set(r.conferencia_mecanica.provas_ruins);
   const prova=p=>`<code>${esc(p)}</code> ${ruins.has(p)?'<span class="ruim-p">prova não confere</span>':'<span class="ok-p">confere</span>'}`;
   let h=`<div><h4>Pergunta</h4><div class="cinza">${esc(r.pergunta)}</div></div><div><h4>Resumo</h4><div>${esc(x.resumo)}</div></div>`;
@@ -491,7 +555,7 @@ $("fx-lista").addEventListener("click",async e=>{const d=e.target.closest(".fx")
   if(x.divergencias_com_fichas.length)h+=`<div><h4>Onde as fichas erraram</h4>${x.divergencias_com_fichas.map(p=>`<div class="afirma"><b>${esc(p.peca)}</b><div><s>${esc(p.a_ficha_diz)}</s></div><div>${esc(p.o_codigo_mostra)}</div><div class="meta">${prova(p.prova)}</div></div>`).join("")}</div>`;
   if(x.duvidas.length)h+=`<div><h4>Dúvidas</h4>${x.duvidas.map(d=>`<div class="afirma">${esc(d)}</div>`).join("")}</div>`;
   h+=`<div class="fraco" style="font-size:12px">${esc(E.modelos[r.modelo]||r.modelo)}, ${r.passos_usados} passos, ${usd(r.custo_usd)}, em ${new Date(r.escrito_em).toLocaleString("pt-BR")}.</div>`;
-  $("g-titulo").textContent="Fluxo: "+r.titulo;$("g-corpo").innerHTML=h;$("gaveta").classList.add("aberta")});
+  $("g-titulo").textContent="Fluxo: "+r.titulo;$("g-corpo").innerHTML=h;$("gaveta").classList.add("aberta")}
 
 let carregando=false;
 async function carregarObjetos(nome){
@@ -612,6 +676,271 @@ $("rs-ok").onclick=async()=>{const teto=Number($("rs-teto").value);
 $("b-repo").onclick=()=>{$("repo-c").value=E.repositorio;$("r-erro").textContent="";$("d-repo").showModal()};
 $("r-cancelar").onclick=()=>$("d-repo").close();
 $("r-ok").onclick=async()=>{try{await post("/api/repositorio",{caminho:$("repo-c").value});$("d-repo").close();atualizar()}catch(e){$("r-erro").textContent=e.message}};
+
+
+/* ---------------- visões (0.3.0): fluxos em BPMN e mapa mental ---------------- */
+const COR={ligado:"#34D399",desligado:"#FB923C",quebrado:"#F87171",sem_uso:"#94A3B8",desconhecido:"#60A5FA"};
+const corEstado=e=>COR[e]||"#475569";
+const enc=encodeURIComponent;
+const cortar=(s,n)=>(s=String(s||"")).length>n?s.slice(0,n-1)+"…":s;
+const quebrar=(s,n,max)=>{const p=String(s||"").split(/\s+/),o=[];let a="";for(const w of p){if((a+" "+w).trim().length<=n)a=(a+" "+w).trim();else{if(a)o.push(a);a=w;if(o.length===max)break}}if(o.length<max&&a)o.push(a);return o.slice(0,max)};
+const nomeTipo=t=>NOMES[t]||t;
+const VZ={modo:"fluxo",rodada:null,lista:[],fluxoId:null,F:null,abertas:new Set(),sel:null,k:1,x:20,y:20,
+  sis:null,sisAbertos:new Set(["sistema"]),limites:{},peca:null,arv:null,selPeca:null,testes:false,caminho:new Set(),cache:{}};
+const vzSvg=$("vz-svg"),vzG=$("vz-g"),vzG2=$("vz-g2");
+function vzAplicar(){vzG.setAttribute("transform",`translate(${VZ.x},${VZ.y}) scale(${VZ.k})`);
+  /* cabeçalhos das raias: acompanham o zoom e o movimento vertical, mas ficam presos na borda esquerda */
+  vzG2.setAttribute("transform",`translate(${Math.max(0,VZ.x)},${VZ.y}) scale(${VZ.k})`)}
+function vzZoom(f,mx,my){const r=vzSvg.getBoundingClientRect();mx=mx??r.width/2;my=my??r.height/2;const k=Math.min(2.5,Math.max(.12,VZ.k*f));VZ.x=mx-(mx-VZ.x)*k/VZ.k;VZ.y=my-(my-VZ.y)*k/VZ.k;VZ.k=k;vzAplicar()}
+vzSvg.addEventListener("wheel",e=>{e.preventDefault();const r=vzSvg.getBoundingClientRect();vzZoom(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+let vzArrasto=null,vzMoveu=false;
+vzSvg.addEventListener("pointerdown",e=>{vzMoveu=false;vzArrasto={x:e.clientX,y:e.clientY,ox:VZ.x,oy:VZ.y}});
+vzSvg.addEventListener("pointermove",e=>{if(!vzArrasto)return;const dx=e.clientX-vzArrasto.x,dy=e.clientY-vzArrasto.y;if(!vzMoveu&&Math.hypot(dx,dy)<4)return;
+  if(!vzMoveu){vzMoveu=true;vzSvg.setPointerCapture(e.pointerId);vzSvg.classList.add("arrastando")}VZ.x=vzArrasto.ox+dx;VZ.y=vzArrasto.oy+dy;vzAplicar()});
+vzSvg.addEventListener("pointerup",()=>{vzArrasto=null;vzSvg.classList.remove("arrastando")});
+function vzAjustar(foco,legivel){const b=vzG.getBBox(),r=vzSvg.getBoundingClientRect();if(!b.width||!r.width)return;
+  if(foco){VZ.k=Math.min(1.1,Math.max(.85,VZ.k));const esq=VZ.modo==="fluxo"?LBL*VZ.k:0;VZ.x=(r.width+esq)/2-foco.x*VZ.k;VZ.y=r.height/2-foco.y*VZ.k;return vzAplicar()}
+  if(legivel==="origem"){const k=Math.max(.55,Math.min(1,(r.width-40)/b.width,(r.height-40)/b.height));VZ.k=k;
+    VZ.x=b.width*k>r.width-40?16-b.x*k:(r.width-b.width*k)/2-b.x*k;VZ.y=Math.max(16,(r.height-b.height*k)/2)-b.y*k;return vzAplicar()}
+  if(legivel){const k=Math.max(.5,Math.min(.95,(r.height-30)/b.height));if(b.width*k>r.width){VZ.k=k;VZ.x=12-b.x*k;VZ.y=Math.max(12,(r.height-b.height*k)/2)-b.y*k;return vzAplicar()}}
+  const k=Math.max(.12,Math.min(1.1,(r.width-40)/b.width,(r.height-40)/b.height));VZ.k=k;
+  VZ.x=(r.width-b.width*k)/2-b.x*k;VZ.y=Math.max(20,(r.height-b.height*k)/2)-b.y*k;vzAplicar()}
+$("vz-ajustar").onclick=()=>vzAjustar();$("vz-mais").onclick=()=>vzZoom(1.25);$("vz-menos").onclick=()=>vzZoom(1/1.25);
+$("vz-abas").onclick=e=>{const b=e.target.closest("button");if(!b)return;vzModo(b.dataset.v)};
+function vzModo(m){VZ.modo=m;[...$("vz-abas").children].forEach(c=>c.classList.toggle("sel",c.dataset.v===m));
+  $("vz-fluxo").style.display=$("vz-bpmn").style.display=m==="fluxo"?"":"none";
+  if(m==="fluxo"){vzDesenharFluxo();vzAjustar(null,true);vzLadoFluxo()}else if(VZ.peca)vzDesenharPeca(true);else vzSistema()}
+$("vz-fluxo").onchange=()=>vzCarregarFluxo($("vz-fluxo").value);
+$("vz-bpmn").onclick=()=>{if(VZ.fluxoId)location.href=`/api/visao/fluxo.bpmn?rodada=${enc(VZ.rodada)}&id=${enc(VZ.fluxoId)}`};
+
+async function vzIniciar(R){
+  if(!R||VZ.rodada===R.nome)return;VZ.rodada=R.nome;VZ.cache={};VZ.sis=null;VZ.peca=null;VZ.arv=null;
+  try{VZ.lista=await api("/api/visao/fluxos?rodada="+enc(R.nome))}catch(e){VZ.lista=[]}
+  $("vz-fluxo").innerHTML=VZ.lista.map(f=>`<option value="${esc(f.id)}">${esc(f.titulo)} · ${f.falhas} falhas</option>`).join("")||"<option>nenhum fluxo rastreado</option>";
+  const pri=VZ.lista.slice().sort((a,b)=>b.falhas-a.falhas)[0];
+  if(pri){$("vz-fluxo").value=pri.id;await vzCarregarFluxo(pri.id)}else{vzModo("mapa")}
+}
+async function vzCarregarFluxo(id,sel){
+  VZ.fluxoId=id;VZ.abertas=new Set();VZ.sel=sel||null;$("vz-fluxo").value=id;
+  try{VZ.F=await api(`/api/visao/fluxo?rodada=${enc(VZ.rodada)}&id=${enc(id)}`)}catch(e){$("vz-lado").innerHTML=`<div class="cinza">${esc(e.message)}</div>`;return}
+  if(VZ.modo!=="fluxo")vzModo("fluxo");else{vzDesenharFluxo();vzAjustar(null,true);VZ.sel?vzLadoSel():vzLadoFluxo()}
+}
+function vzIrFluxo(id,falha){$("visoes").scrollIntoView({behavior:"smooth",block:"start"});
+  const F=VZ.F;if(F&&F.id===id&&VZ.modo==="fluxo"){if(falha!=null)vzSelFalha(falha);else{VZ.sel=null;vzDesenharFluxo();vzLadoFluxo()}return}
+  vzCarregarFluxo(id,falha!=null?{falha:falha}:null).then(()=>{if(falha!=null)vzSelFalha(falha)})}
+
+/* ---- fluxo ---- */
+const LBL=240,COLW=210,TW=172,TH=86,LANEH=150,ITEM=24,MAXITENS=14;
+function vzLayoutFluxo(F){
+  const extra=F.raias.map(()=>0);
+  F.tarefas.forEach(t=>{if(VZ.abertas.has(t.ordem))extra[t.raia]=Math.max(extra[t.raia],34+Math.min(t.aciona.length,MAXITENS)*ITEM+(t.aciona_total>MAXITENS?ITEM:0))});
+  let y=0;const raias=F.raias.map((r,i)=>{const o={y,h:LANEH+extra[i]};y+=o.h;return o});
+  const pos={};F.tarefas.forEach(t=>pos[t.ordem]={x:LBL+(t.coluna+1)*COLW+(COLW-TW)/2,y:raias[t.raia].y+32,w:TW,h:TH});
+  const n=F.tarefas.length,t0=F.tarefas[0],tn=F.tarefas[n-1];
+  return{raias,pos,W:LBL+(n+2)*COLW,H:y,ini:t0&&{x:LBL+COLW/2,y:raias[t0.raia].y+32+TH/2},fim:tn&&{x:LBL+(n+1)*COLW+COLW/2,y:raias[tn.raia].y+32+TH/2}}}
+const vzOrdemSel=()=>{if(!VZ.sel||!VZ.F)return null;if(VZ.sel.ordem!=null)return VZ.sel.ordem;const f=VZ.F.falhas.find(x=>x.indice===VZ.sel.falha);return f?f.passo:null};
+function vzLinha(a,b,dim){const ax=a.x+(a.w||0),ay=a.y+(a.h||0)/2,bx=b.x,by=b.y+(b.h||0)/2,mx=(ax+bx)/2;
+  const d=Math.abs(ay-by)<1?`M${ax} ${ay}L${bx-2} ${by}`:`M${ax} ${ay}L${mx} ${ay}L${mx} ${by}L${bx-2} ${by}`;
+  return `<path class="vz-fluxo${dim?" vz-dim":""}" d="${d}" marker-end="url(#vz-seta)"/>`}
+function vzDesenharFluxo(){
+  const F=VZ.F;if(!F){vzG.innerHTML=vzG2.innerHTML="";return}
+  const L=vzLayoutFluxo(F),so=vzOrdemSel();let h="";
+  $("vz-barra").innerHTML=`<span><b style="color:var(--texto)">${esc(F.titulo)}</b> · ${F.tarefas.length} passos · ${F.falhas.length} pontos de falha${F.falhas_soltas.length?` (${F.falhas_soltas.length} sem passo certo, listadas ao lado)`:""}</span>
+    ${so!=null?`<a id="vz-limpar">mostrar o fluxo inteiro</a>`:""}
+    <span class="vz-leg"><span><i style="background:${COR.ligado}"></i>ligado</span><span><i style="background:${COR.desconhecido}"></i>desconhecido</span><span><i style="background:${COR.sem_uso}"></i>sem uso</span><span><i style="background:#3B1517;border:1.5px solid #F87171"></i>falha</span></span>`;
+  let cab="";
+  F.raias.forEach((r,i)=>{const ra=L.raias[i],nf=F.falhas.filter(f=>f.passo!=null&&r.passos.includes(f.passo)).length;
+    h+=`<rect class="vz-raia" x="0" y="${ra.y}" width="${L.W}" height="${ra.h}"/>`;
+    cab+=`<g data-a="raia" data-id="${esc(r.id)}" class="vz-clic"><rect class="vz-raia-cab" x="0" y="${ra.y}" width="${LBL-16}" height="${ra.h}"/><title>${esc(r.id)}</title>
+      <circle cx="20" cy="${ra.y+26}" r="5" fill="${corEstado(r.estado)}"/><text class="vz-tipo" x="32" y="${ra.y+30}">${esc(nomeTipo(r.tipo))}</text>
+      ${quebrar(r.nome,26,3).map((l,j)=>`<text class="vz-nome" x="14" y="${ra.y+54+j*18}">${esc(l)}</text>`).join("")}
+      ${nf?`<text class="vz-nf" x="14" y="${ra.y+ra.h-16}">${nf} ponto${nf>1?"s":""} de falha</text>`:""}</g>`});
+  vzG2.innerHTML=cab;
+  F.tarefas.forEach((t,i)=>{const p=L.pos[t.ordem],q=F.tarefas[i+1]&&L.pos[F.tarefas[i+1].ordem];if(q)h+=vzLinha(p,q,so!=null&&t.ordem>=so)});
+  if(L.ini){const p0=L.pos[F.tarefas[0].ordem],pn=L.pos[F.tarefas[F.tarefas.length-1].ordem];
+    h+=vzLinha({x:L.ini.x+18,y:L.ini.y,w:0,h:0},{x:p0.x,y:p0.y,h:p0.h},false)+vzLinha(pn,{x:L.fim.x-18,y:L.fim.y,h:0},so!=null);
+    h+=`<circle class="vz-evento" cx="${L.ini.x}" cy="${L.ini.y}" r="18"/><text class="vz-tipo" x="${L.ini.x}" y="${L.ini.y+36}" text-anchor="middle">início</text>`;
+    h+=`<circle class="vz-evento fim${so!=null?" vz-dim":""}" cx="${L.fim.x}" cy="${L.fim.y}" r="18"/><text class="vz-tipo${so!=null?" vz-dim":""}" x="${L.fim.x}" y="${L.fim.y+38}" text-anchor="middle">fim</text>`}
+  F.tarefas.forEach(t=>{const p=L.pos[t.ordem],dim=so!=null&&t.ordem>so?" vz-dim":"",sel=VZ.sel&&VZ.sel.ordem===t.ordem,cor=corEstado(F.raias[t.raia].estado);
+    h+=`<g data-a="passo" data-o="${t.ordem}" class="vz-clic${dim}"><title>${esc(t.texto)}</title><rect class="vz-tarefa${sel?" sel":""}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="10"/>
+      <rect x="${p.x}" y="${p.y+10}" width="3" height="${p.h-20}" fill="${cor}"/><text class="vz-ord" x="${p.x+13}" y="${p.y+20}">${t.ordem}</text>
+      ${t.rotulo.map((l,j)=>`<text class="vz-rot" x="${p.x+13}" y="${p.y+40+j*16}">${esc(l)}</text>`).join("")}</g>`;
+    if(t.aciona_total)h+=`<g data-a="expandir" data-o="${t.ordem}" class="vz-clic${dim}"><title>O que esta peça aciona (${t.aciona_total})</title><circle class="vz-mais" cx="${p.x+p.w-15}" cy="${p.y+16}" r="10"/><text class="vz-mais-t" x="${p.x+p.w-15}" y="${p.y+21}" text-anchor="middle">${VZ.abertas.has(t.ordem)?"−":"+"}</text></g>`;
+    t.falhas.slice(0,6).forEach((k,j)=>{const cx=p.x+18+j*25,cy=p.y+p.h,s=VZ.sel&&VZ.sel.falha===k;
+      h+=`<g data-a="falha" data-f="${k}" class="vz-clic${dim}"><title>${esc(F.falhas.find(f=>f.indice===k).o_que)}</title><circle class="vz-falha${s?" sel":""}" cx="${cx}" cy="${cy}" r="11"/><text class="vz-falha-t" x="${cx}" y="${cy+4}" text-anchor="middle">${k+1}</text></g>`});
+    if(t.falhas.length>6)h+=`<text class="vz-nf" x="${p.x+18+6*25}" y="${p.y+p.h+4}">+${t.falhas.length-6}</text>`;
+    if(VZ.abertas.has(t.ordem)){const y0=p.y+p.h+26;h+=`<text class="vz-tipo${dim}" x="${p.x}" y="${y0}">aciona ${t.aciona_total} peça${t.aciona_total>1?"s":""}</text>`;
+      t.aciona.slice(0,MAXITENS).forEach((a,j)=>{const yy=y0+8+j*ITEM;
+        h+=`<g data-a="peca" data-id="${esc(a.id)}" class="vz-clic${dim}"><title>${esc(a.rotulo+" · "+a.id+(a.falhas?" · "+a.falhas+" falha(s) nos fluxos":""))}</title><rect class="vz-item" x="${p.x}" y="${yy}" width="${p.w+24}" height="20" rx="5"/>
+          <circle cx="${p.x+10}" cy="${yy+10}" r="4" fill="${corEstado(a.estado)}"/><text class="vz-item-t" x="${p.x+20}" y="${yy+14}">${esc(cortar(a.nome,24))}</text>${a.falhas?`<circle cx="${p.x+p.w+12}" cy="${yy+10}" r="5" class="vz-falha"/>`:""}</g>`});
+      if(t.aciona_total>MAXITENS)h+=`<text class="vz-tipo${dim}" x="${p.x}" y="${y0+8+MAXITENS*ITEM+14}">mais ${t.aciona_total-MAXITENS} no mapa mental</text>`}});
+  vzG.innerHTML=h;vzAplicar();
+  const lp=$("vz-limpar");if(lp)lp.onclick=()=>{VZ.sel=null;vzDesenharFluxo();vzLadoFluxo()};
+}
+function vzSelPasso(o){VZ.sel={ordem:o};vzDesenharFluxo();vzLadoSel()}
+function vzSelFalha(k){VZ.sel={falha:k};vzDesenharFluxo();vzLadoSel();const f=VZ.F.falhas.find(x=>x.indice===k);if(f&&f.passo!=null){const L=vzLayoutFluxo(VZ.F),p=L.pos[f.passo];vzAjustar({x:p.x+p.w/2,y:p.y+p.h/2})}}
+
+/* ---- código ---- */
+const provaBotoes=locais=>(locais||[]).map(([a,i,f])=>`<button class="vz-prova" data-arq="${esc(a)}" data-ini="${i}" data-fim="${f}">${esc(a.replace(/^supabase\/functions\//,"").replace(/^src\//,""))}:${i}${f>i?"-"+f:""}</button>`).join("");
+async function vzTrecho(btn,ctx){
+  const box=btn.parentElement.querySelector(`.vz-cod-box[data-k="${btn.dataset.arq}:${btn.dataset.ini}"]`);
+  if(box&&!ctx){box.remove();btn.classList.remove("aberta");return}
+  const t=await api(`/api/trecho?rodada=${enc(VZ.rodada)}&arquivo=${enc(btn.dataset.arq)}&ini=${btn.dataset.ini}&fim=${btn.dataset.fim}&contexto=${ctx||6}`).catch(e=>({erro:e.message}));
+  const el=box||document.createElement("div");el.className="vz-cod-box";el.dataset.k=`${btn.dataset.arq}:${btn.dataset.ini}`;
+  el.innerHTML=t.erro?`<div class="cinza">${esc(t.erro)}</div>`:`<div class="vz-cod">${t.linhas.map(([n,l])=>`<div${n>=t.ini&&n<=t.fim?' class="m"':""}><span>${n}</span>${esc(l)||" "}</div>`).join("")}</div>
+    <div class="vz-cod-pe"><span>${esc(t.arquivo)} · linhas ${t.de} a ${t.ate} de ${t.total}</span>${(ctx||6)<40?`<a data-mais="1">mais contexto</a>`:""}${t.mudou?'<span style="color:#FCD34D">o arquivo mudou desde o inventário; as linhas podem ter andado</span>':""}</div>`;
+  if(!box){const ult=[...btn.parentElement.querySelectorAll(".vz-cod-box")].pop();(ult||btn.parentElement.lastElementChild).after(el)}
+  btn.classList.add("aberta");const m=el.querySelector("[data-mais]");if(m)m.onclick=()=>vzTrecho(btn,40);
+  const marcada=el.querySelector(".m");if(marcada){const c=el.querySelector(".vz-cod");c.scrollTop=marcada.offsetTop-c.offsetTop-40}}
+$("vz-lado").addEventListener("click",e=>{
+  const b=e.target.closest(".vz-prova");if(b)return vzTrecho(b);
+  const p=e.target.closest("[data-ir-passo]");if(p)return vzSelPasso(+p.dataset.irPasso);
+  const f=e.target.closest("[data-ir-falha]");if(f&&!f.classList.contains("sel"))return vzSelFalha(+f.dataset.irFalha);
+  const m=e.target.closest("[data-mapa]");if(m)return vzInvestigar(m.dataset.mapa,m.dataset.origem==="1");
+  const x=e.target.closest("[data-ficha]");if(x)return abrir(x.dataset.ficha);
+  const fl=e.target.closest("[data-fluxo]");if(fl)return vzIrFluxo(fl.dataset.fluxo,fl.dataset.f!=null?+fl.dataset.f:null);
+  const c=e.target.closest("[data-centro]");if(c)return vzInvestigar(c.dataset.centro,false);
+  const o=e.target.closest("[data-origem-de]");if(o)return vzAteOrigem();
+  const r=e.target.closest("[data-relatorio]");if(r)return relatorioFluxo(r.dataset.relatorio)});
+
+/* ---- painel lateral do fluxo ---- */
+const falhaCartao=(f,sel)=>`<div class="vz-falha-c${sel?" sel":""}" data-ir-falha="${f.indice}"><b>Falha ${f.indice+1}</b> <span class="etq ${f.rotulo==="fato"?"verde":"amarela"}">${f.rotulo==="fato"?"fato":"inferência"}</span>${f.passo!=null?` <span class="cinza">no passo ${f.passo}</span>`:' <span class="cinza">sem passo certo</span>'}
+  <div style="margin-top:4px">${esc(f.o_que)}</div><div class="ef"><b style="color:var(--apoio)">Efeito no lead:</b> ${esc(f.efeito_no_lead)}</div>${sel?`<div style="margin-top:6px">${provaBotoes(f.locais)}</div>`:""}</div>`;
+function vzLadoFluxo(){const F=VZ.F;if(!F)return;
+  const fs=F.falhas.slice().sort((a,b)=>(a.passo??999)-(b.passo??999));
+  $("vz-lado").innerHTML=`<div><h4>Fluxo</h4><h3>${esc(F.titulo)}</h3><div class="cinza" style="margin-top:6px">${esc(F.pergunta)}</div></div>
+    <div class="bloco"><h4>O que o rastreador viu</h4><div>${esc(F.resumo)}</div></div>
+    <div class="bloco"><h4>Pontos de falha (${F.falhas.length})</h4><div class="cinza" style="font-size:12px">Clique numa falha para ver o código e o caminho desde o início do fluxo.</div>${fs.map(f=>falhaCartao(f,false)).join("")}</div>
+    ${F.divergencias.length?`<div class="bloco"><h4>Onde as fichas erraram</h4>${F.divergencias.map(d=>`<div style="margin-top:6px"><b>${esc(d.peca)}</b><div><s class="fraco">${esc(d.a_ficha_diz)}</s></div><div>${esc(d.o_codigo_mostra)}</div></div>`).join("")}</div>`:""}
+    ${F.duvidas.length?`<div class="bloco"><h4>Dúvidas do rastreador</h4>${F.duvidas.map(d=>`<div style="margin-top:4px">${esc(d)}</div>`).join("")}</div>`:""}
+    <div class="bloco fraco" style="font-size:12px">${esc((E.modelos||{})[F.modelo]||F.modelo||"")} · ${F.escrito_em?new Date(F.escrito_em).toLocaleString("pt-BR"):""} · ${usd(F.custo_usd)} · <a style="color:var(--marca2);cursor:pointer" data-relatorio="${esc(F.id)}">relatório em texto</a></div>`}
+function vzLadoSel(){const F=VZ.F,so=vzOrdemSel();if(!F)return;
+  const fSel=VZ.sel.falha!=null?F.falhas.find(f=>f.indice===VZ.sel.falha):null,t=F.tarefas.find(x=>x.ordem===so);
+  let h="";
+  if(fSel)h+=`<div><h4>Ponto de falha</h4>${falhaCartao(fSel,true)}<div class="cinza" style="font-size:12px;margin-top:6px">${esc(fSel.onde)}</div></div>`;
+  if(t){const r=F.raias[t.raia];
+    h+=`<div class="${fSel?"bloco":""}"><h4>Passo ${t.ordem}${t.papel?" · "+esc(t.papel):""}</h4><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="bola" style="background:${corEstado(r.estado)}"></span><b>${esc(r.nome)}</b><span class="cinza">${esc(nomeTipo(r.tipo))}${r.estado?" · "+esc((ESTADOS[r.estado]||[r.estado])[0]):""}</span></div>
+      <div style="margin-top:8px">${esc(t.texto)}</div><div style="margin-top:6px">${provaBotoes(t.locais)}</div>
+      ${!r.id.startsWith("texto:")?`<div class="acoes" style="margin-top:10px"><button data-mapa="${esc(r.id)}" data-origem="1">Investigar a peça até a origem</button><button data-ficha="${esc(r.id)}">Abrir a ficha</button></div>`:""}</div>`;
+    const outras=t.falhas.filter(k=>!fSel||k!==fSel.indice);
+    if(outras.length)h+=`<div class="bloco"><h4>${fSel?"Outras falhas neste passo":"Falhas neste passo"}</h4>${outras.map(k=>falhaCartao(F.falhas.find(f=>f.indice===k),false)).join("")}</div>`;
+    h+=`<div class="bloco"><h4>Caminho desde o início do fluxo</h4>${F.tarefas.filter(x=>x.ordem<=t.ordem).map(x=>`<div class="vz-passo-l${x.ordem===t.ordem?" at":""}" data-ir-passo="${x.ordem}"><span class="n">${x.ordem}</span><span><span class="cinza">${esc(F.raias[x.raia].nome)}</span> · ${esc(x.titulo)}${x.falhas.length?` <span style="color:#FCA5A5">(${x.falhas.length} falha${x.falhas.length>1?"s":""})</span>`:""}</span></div>`).join("")}</div>`}
+  else if(fSel){h+=`<div class="bloco"><h4>Peças citadas</h4><div class="acoes">${(fSel.objetos||[]).map(o=>`<button data-mapa="${esc(o)}" data-origem="1">${esc(o)}</button>`).join("")||'<span class="cinza">nenhuma peça do inventário</span>'}</div></div>`}
+  h+=`<div class="bloco"><a style="color:var(--marca2);cursor:pointer;font-size:12px" id="vz-voltar">voltar ao resumo do fluxo</a></div>`;
+  $("vz-lado").innerHTML=h;$("vz-voltar").onclick=()=>{VZ.sel=null;vzDesenharFluxo();vzLadoFluxo()};
+  const pb=$("vz-lado").querySelector(".vz-falha-c.sel .vz-prova")||(!fSel&&$("vz-lado").querySelector(".vz-prova"));if(pb)vzTrecho(pb)}
+
+/* ---- mapa mental: sistema ---- */
+const ROW=30,DX=270,DXS=300;
+const largura=t=>Math.min(260,Math.max(60,String(t).length*7.1+36));
+async function vzSistema(){VZ.peca=null;
+  if(!VZ.sis)try{VZ.sis=await api("/api/visao/sistema?rodada="+enc(VZ.rodada))}catch(e){$("vz-lado").innerHTML=`<div class="cinza">${esc(e.message)}</div>`;return}
+  vzDesenharSistema(true);vzLadoSistema()}
+function vzArvoreSis(n,d,ctx){n._d=d;n._x=d*DXS;const aberto=n.filhos&&VZ.sisAbertos.has(n.id);
+  if(!aberto){n._y=ctx.y;ctx.y+=ROW;return}
+  const lim=VZ.limites[n.id]||40,fs=n.raiz?n.filhos.slice():n.filhos.slice().sort((a,b)=>(b.falhas||(b.contagem||{}).falhas||0)-(a.falhas||(a.contagem||{}).falhas||0)||(a.nome>b.nome?1:-1));
+  n._vis=fs.slice(0,lim);if(fs.length>lim)n._vis.push({id:"mais:"+n.id,nome:`mais ${fs.length-lim}…`,_mais:n.id});
+  n._vis.forEach(c=>vzArvoreSis(c,d+1,ctx));n._y=(n._vis[0]._y+n._vis[n._vis.length-1]._y)/2}
+const larguraNo=(n,texto)=>largura(texto)+(n&&n.falhas?22:0);
+function vzNo(n,x,y,{lado="dir",classe="",texto,sub,cor,toggle,acao,dados=""}){
+  const w=larguraNo(n,texto),x0=lado==="esq"?x-w:x;let h=`<g class="mm-no ${classe} vz-clic" data-a="${acao}" ${dados}><title>${esc(n.id||texto)}</title><rect x="${x0}" y="${y-12}" width="${w}" height="24" rx="12"/>`;
+  if(cor)h+=`<circle cx="${x0+13}" cy="${y}" r="4.5" fill="${cor}"/>`;
+  h+=`<text class="mm-t" x="${x0+(cor?24:12)}" y="${y+4.5}">${esc(texto)}</text>`;
+  if(n.falhas)h+=`<circle class="vz-falha" cx="${x0+w-13}" cy="${y}" r="8.5"/><text class="vz-falha-t" x="${x0+w-13}" y="${y+4}" text-anchor="middle">${n.falhas}</text>`;
+  h+="</g>";const fora=toggle?28:8;
+  if(sub)h+=`<text class="mm-c" x="${lado==="esq"?x0-fora:x0+w+fora}" y="${y+4}" ${lado==="esq"?'text-anchor="end"':""}>${esc(sub)}</text>`;
+  if(toggle)h+=`<g class="vz-clic" data-a="${toggle.acao}" ${toggle.dados}><circle class="mm-tg" cx="${lado==="esq"?x0-12:x0+w+12}" cy="${y}" r="9"/><text class="mm-tg-t" x="${lado==="esq"?x0-12:x0+w+12}" y="${y+4.5}" text-anchor="middle">${toggle.aberto?"−":"+"}</text></g>`;
+  return h}
+const curva=(x1,y1,x2,y2,cl)=>{const mx=(x1+x2)/2;return `<path class="mm-aresta ${cl||""}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`};
+function contTexto(c){if(!c)return"";const p=[`${fmt(c.total)}`];if(c.com_falha)p.push(`${fmt(c.com_falha)} com falha`);if(c.sem_uso)p.push(`${fmt(c.sem_uso)} sem uso`);if(c.desconhecido)p.push(`${fmt(c.desconhecido)} desconhecidas`);return p.join(" · ")}
+function vzDesenharSistema(ajustar){const S=VZ.sis;if(!S)return;const ctx={y:0};vzArvoreSis(S,0,ctx);let arestas="",nos="";
+  (function rec(n){const aberto=n._vis&&VZ.sisAbertos.has(n.id);const texto=n.raiz?n.nome:n.nome;const folha=!n.filhos;
+    if(aberto)n._vis.forEach(c=>{arestas+=curva(n._x+larguraNo(n,texto)+(n.filhos?24:0),n._y,c._x,c._y);rec(c)});
+    if(n._mais)nos+=`<g class="mm-no grupo vz-clic" data-a="maisis" data-id="${esc(n._mais)}"><rect x="${n._x}" y="${n._y-12}" width="${largura(n.nome)}" height="24" rx="12"/><text class="mm-c" x="${n._x+12}" y="${n._y+4}">${esc(n.nome)}</text></g>`;
+    else nos+=vzNo(n,n._x,n._y,{classe:folha?"":"grupo",texto:folha?cortar(n.nome,32):texto,sub:folha?"":contTexto(n.contagem),cor:folha?corEstado(n.estado):null,
+      acao:folha?"sispeca":"sistg",dados:`data-id="${esc(n.id)}"`,toggle:folha?null:{acao:"sistg",dados:`data-id="${esc(n.id)}"`,aberto}})})(S);
+  vzG.innerHTML=arestas+nos;vzG2.innerHTML="";vzAplicar();if(ajustar)vzAjustar();
+  $("vz-barra").innerHTML=`<span><b style="color:var(--texto)">Sistema</b> · clique numa camada para abrir; clique numa peça para investigar quem a aciona e o que ela aciona</span>
+    <span class="vz-leg"><span><i style="background:${COR.ligado}"></i>ligado</span><span><i style="background:${COR.desconhecido}"></i>desconhecido</span><span><i style="background:${COR.sem_uso}"></i>sem uso</span><span><i style="background:${COR.quebrado}"></i>quebrado</span><span><i style="background:#475569"></i>sem ficha</span><span><i style="background:#3B1517;border:1.5px solid #F87171"></i>falhas nos fluxos</span></span>`}
+function vzLadoSistema(){const S=VZ.sis;if(!S)return;
+  const top=[];(function rec(n){if(n.filhos)n.filhos.forEach(rec);else if(n.falhas)top.push(n)})(S);top.sort((a,b)=>b.falhas-a.falhas);
+  $("vz-lado").innerHTML=`<div><h4>Mapa mental</h4><h3>${esc(S.nome)}</h3><div class="cinza" style="margin-top:6px">${fmt(S.contagem.total)} peças no mapa, ${fmt(S.contagem.com_falha||0)} delas ligadas a falhas dos fluxos rastreados${Object.keys(S.fora_do_mapa||{}).length?`; fora dele, ${Object.entries(S.fora_do_mapa).map(([t,n])=>fmt(n)+" "+nomeTipo(t).toLowerCase()).join(" e ")}`:""}.</div></div>
+    <div class="bloco"><h4>Peças com mais falhas nos fluxos</h4>${top.slice(0,15).map(n=>`<div class="vz-passo-l" data-centro="${esc(n.id)}"><span class="n" style="color:#FCA5A5">${n.falhas}</span><span><span class="bola" style="background:${corEstado(n.estado)};margin-right:6px"></span>${esc(n.nome)} <span class="cinza">${esc(nomeTipo(n.tipo))}</span></span></div>`).join("")||'<span class="cinza">Nenhum fluxo rastreado ainda.</span>'}</div>
+    ${S.com_uso?"":'<div class="bloco cinza">A conferência de uso ainda não rodou nesta rodada; as ligações por import aparecem todas, usadas ou não.</div>'}`}
+
+/* ---- mapa mental: uma peça, para a origem e para o que ela aciona ---- */
+async function vzViz(id){if(!VZ.cache[id])VZ.cache[id]=api(`/api/visao/peca?rodada=${enc(VZ.rodada)}&id=${enc(id)}`).catch(e=>{delete VZ.cache[id];throw e});return VZ.cache[id]}
+function vzNoPeca(dado,lado,pai){return{id:dado.id,dado,lado,pai,aberto:false,filhos:null,limite:25}}
+const visivel=n=>VZ.testes||!n.dado.teste;
+async function vzInvestigar(id,origem){if(VZ.modo!=="mapa"){VZ.modo="mapa";[...$("vz-abas").children].forEach(c=>c.classList.toggle("sel",c.dataset.v==="mapa"));$("vz-fluxo").style.display=$("vz-bpmn").style.display="none"}
+  $("visoes").scrollIntoView({behavior:"smooth",block:"start"});
+  let v;try{v=await vzViz(id)}catch(e){$("vz-lado").innerHTML=`<div class="cinza">${esc(e.message)}</div>`;return}
+  VZ.peca=id;VZ.selPeca=id;VZ.caminho=new Set();
+  const c={id,dado:v.no,lado:"centro",aberto:true};c.esq=v.entra.map(d=>vzNoPeca(d,"esq",c));c.dir=v.sai.map(d=>vzNoPeca(d,"dir",c));c.limE=25;c.limD=25;VZ.arv=c;
+  if(origem)await vzAteOrigem();else{vzDesenharPeca(true);vzLadoPeca(id)}}
+async function vzAbrirNo(n){if(!n.filhos){const v=await vzViz(n.id);n.filhos=(n.lado==="esq"?v.entra:v.sai).map(d=>vzNoPeca(d,n.lado,n))}n.aberto=!n.aberto}
+function ancestral(n,id){for(let p=n.pai;p;p=p.pai)if(p.id===id)return true;return false}
+async function vzAteOrigem(){const c=VZ.arv;if(!c)return;const v=await vzViz(c.id);VZ.caminho=new Set([c.id]);
+  for(const o of v.origens||[]){const cam=o.caminho.slice().reverse();let atual=c;
+    for(let i=1;i<cam.length;i++){const lista=atual===c?c.esq:atual.filhos;if(!lista)break;let k=lista.findIndex(x=>x.id===cam[i]);if(k<0)break;
+      if(atual===c){if(k>=c.limE)c.limE=k+1}else if(k>=atual.limite)atual.limite=k+1;
+      const prox=lista[k];VZ.caminho.add(prox.id);if(i<cam.length-1){if(!prox.filhos)await vzAbrirNo(prox);else prox.aberto=true}atual=prox}}
+  vzDesenharPeca(false);vzAjustar(null,"origem");vzLadoPeca(VZ.selPeca||c.id)}
+function vzLayoutLado(lista,lim,lado,d,ctx,saida,dono,base){const vis=lista.filter(visivel);const mostrar=vis.slice(0,lim);const x=(lado==="esq"?-1:1)*(base+d*DX);
+  mostrar.forEach(n=>{n._d=d;n._x=x;
+    if(n.aberto&&n.filhos&&!ancestral(n,n.id)){const ys=vzLayoutLado(n.filhos,n.limite,lado,d+1,ctx,saida,n,base);n._y=ys!=null?ys:ctx.y;if(ys==null)ctx.y+=ROW}else{n._y=ctx.y;ctx.y+=ROW}saida.push(n)});
+  if(vis.length>lim){const m={_mais:true,lado,_d:d,_x:x,_y:ctx.y,resto:vis.length-lim,dono};ctx.y+=ROW;saida.push(m);mostrar.push(m)}
+  if(!mostrar.length)return null;return(mostrar[0]._y+mostrar[mostrar.length-1]._y)/2}
+function vzDesenharPeca(ajustar){const c=VZ.arv;if(!c)return;
+  const wc=larguraNo(c.dado,cortar(c.dado.nome,34)),base=wc/2+90;
+  const E1=[],D1=[],ce={y:0},cd={y:0};vzLayoutLado(c.esq,c.limE,"esq",0,ce,E1,c,base);vzLayoutLado(c.dir,c.limD,"dir",0,cd,D1,c,base);
+  const offE=-(ce.y-ROW)/2,offD=-(cd.y-ROW)/2;E1.forEach(n=>n._y+=offE);D1.forEach(n=>n._y+=offD);
+  let arestas="",nos="";
+  const ligar=(n,lado)=>{const p=n.pai;const px=p===c||!p?(lado==="esq"?-wc/2:wc/2):(lado==="esq"?p._x-larguraNo(p.dado,cortar(p.dado.nome,30))-24:p._x+larguraNo(p.dado,cortar(p.dado.nome,30))+24),py=p===c||!p?0:p._y;
+    const nx=lado==="esq"?n._x:n._x;const cam=VZ.caminho.has(n.id)&&(p===c||VZ.caminho.has(p.id));
+    arestas+=curva(lado==="esq"?nx:px,lado==="esq"?n._y:py,lado==="esq"?px:nx,lado==="esq"?py:n._y,(n.dado&&!n.dado.aciona?"fraca ":"")+(cam?"caminho":""))};
+  [...E1.map(n=>[n,"esq"]),...D1.map(n=>[n,"dir"])].forEach(([n,lado])=>{
+    if(n._mais){nos+=`<g class="mm-no grupo vz-clic" data-a="maispeca" data-lado="${lado}" data-k="${n.dono===c?"c":vzChave(n.dono)}"><rect x="${lado==="esq"?n._x-150:n._x}" y="${n._y-12}" width="150" height="24" rx="12"/><text class="mm-c" x="${lado==="esq"?n._x-138:n._x+12}" y="${n._y+4}">mais ${n.resto}…</text></g>`;return}
+    if(!n.pai)return;ligar(n,lado);
+    const d=n.dado,cic=ancestral(n,n.id),tem=lado==="esq"?d.entra:d.sai;
+    nos+=vzNo(d,n._x,n._y,{lado,classe:(VZ.selPeca===n.id?"sel ":"")+(VZ.caminho.has(n.id)?"caminho ":"")+(d.aciona?"":"fraco"),texto:cortar(d.nome,30),
+      sub:(lado==="esq"?"":"")+d.rotulo+(d.uso&&d.uso!=="usa"?` (${d.uso==="so_tipo"?"só o tipo":d.uso==="sem_uso"?"importa sem usar":d.uso})`:"")+(cic?" · já no caminho":""),
+      cor:corEstado(d.estado),acao:"pecasel",dados:`data-id="${esc(n.id)}" data-k="${vzChave(n)}"`,
+      toggle:tem&&!cic?{acao:"pecatg",dados:`data-k="${vzChave(n)}"`,aberto:n.aberto}:null})});
+  nos+=vzNo(c.dado,-wc/2,0,{classe:"centro"+(VZ.selPeca===c.id?" sel":""),texto:cortar(c.dado.nome,34),cor:corEstado(c.dado.estado),acao:"pecasel",dados:`data-id="${esc(c.id)}" data-k="c"`});
+  const topoE=Math.min(-12,...E1.map(n=>n._y)),topoD=Math.min(-12,...D1.map(n=>n._y));
+  if(E1.length)nos+=`<text class="mm-r" x="${-base}" y="${topoE-26}" text-anchor="end">quem aciona esta peça ←</text>`;
+  if(D1.length)nos+=`<text class="mm-r" x="${base}" y="${topoD-26}">→ o que ela aciona</text>`;
+  vzG.innerHTML=arestas+nos;vzG2.innerHTML="";vzAplicar();if(ajustar)vzAjustar();
+  $("vz-barra").innerHTML=`<span><a id="vz-sis">Sistema</a> › <b style="color:var(--texto)">${esc(c.dado.nome)}</b></span><a data-a2="origem" id="vz-orig">mostrar o caminho até a origem</a>
+    <label><input type="checkbox" id="vz-testes"${VZ.testes?" checked":""}> mostrar testes</label>
+    <span class="vz-leg"><span><i style="background:${COR.ligado}"></i>ligado</span><span><i style="background:${COR.desconhecido}"></i>desconhecido</span><span><i style="background:${COR.sem_uso}"></i>sem uso</span><span>linha tracejada: importa sem usar</span><span>linha branca: caminho até a origem</span></span>`;
+  $("vz-sis").onclick=()=>vzSistema();$("vz-orig").onclick=()=>vzAteOrigem();$("vz-testes").onchange=e=>{VZ.testes=e.target.checked;vzDesenharPeca(false)}}
+function vzChave(n){const p=[];for(let x=n;x&&x.lado!=="centro";x=x.pai)p.push(x.lado+":"+x.id);return p.reverse().join(">")}
+function vzAcharNo(k){if(k==="c")return VZ.arv;let atual=VZ.arv;for(const s of k.split(">")){const[lado,...r]=s.split(":"),id=r.join(":");const lista=atual===VZ.arv?(lado==="esq"?atual.esq:atual.dir):atual.filhos;atual=(lista||[]).find(x=>x.id===id);if(!atual)return null}return atual}
+async function vzLadoPeca(id){VZ.selPeca=id;let v;try{v=await vzViz(id)}catch(e){return}
+  const n=v.no,src={ficha:"da ficha",auditoria:"da auditoria",uso:"da conferência de uso"}[v.estado_fonte]||"";
+  const orig=(v.origens||[]).map(o=>`<div style="margin-top:6px"><span class="cinza">${esc(o.origem)}</span><div>${o.caminho.map(x=>`<a data-centro="${esc(x)}">${esc(x.split(".").slice(1).join(".").replace(/^(components|hooks|pages|lib)\//,""))}</a>`).join(" → ")}</div></div>`).join("")||'<span class="cinza">Nenhum caminho até uma origem pelas ligações conhecidas.</span>';
+  $("vz-lado").innerHTML=`<div><h4>${esc(nomeTipo(n.tipo))}</h4><h3>${esc(n.nome)}</h3><div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="bola" style="background:${corEstado(n.estado)}"></span>${n.estado?esc((ESTADOS[n.estado]||[n.estado])[0])+` <span class="cinza">(estado ${src})</span>`:'<span class="cinza">sem ficha</span>'}</div>
+      <div class="cinza" style="margin-top:4px">${fmt(v.entra.length)} acionam esta peça · ${fmt(v.sai.length)} são acionadas por ela</div>
+      <div class="acoes" style="margin-top:10px">${id!==VZ.peca?`<button data-centro="${esc(id)}">Centrar aqui</button>`:""}<button data-origem-de="${esc(id)}">Caminho até a origem</button><button data-ficha="${esc(id)}">Abrir a ficha</button></div></div>
+    ${v.falhas.length?`<div class="bloco"><h4>Falhas nos fluxos (${v.falhas.length})</h4>${v.falhas.map(f=>`<div class="vz-falha-c" data-fluxo="${esc(f.fluxo)}" data-f="${f.indice}"><b>${esc(f.titulo)} · falha ${f.indice+1}</b>${f.passo!=null?` <span class="cinza">passo ${f.passo}</span>`:""}<div style="margin-top:4px">${esc(f.o_que)}</div><div class="ef">${esc(f.efeito)}</div></div>`).join("")}</div>`:""}
+    <div class="bloco vz-orig"><h4>De onde vem (origens)</h4>${orig}</div>`;
+  const bo=$("vz-lado").querySelector("[data-origem-de]");if(bo&&id!==VZ.peca)bo.onclick=async e=>{e.stopPropagation();await vzInvestigar(id,true)}}
+
+/* ---- cliques no desenho ---- */
+vzSvg.addEventListener("click",async e=>{if(vzMoveu)return;const g=e.target.closest("[data-a]");if(!g)return;const a=g.dataset.a;
+  if(a==="passo")return vzSelPasso(+g.dataset.o);
+  if(a==="falha")return vzSelFalha(+g.dataset.f);
+  if(a==="expandir"){const o=+g.dataset.o;VZ.abertas.has(o)?VZ.abertas.delete(o):VZ.abertas.add(o);return vzDesenharFluxo()}
+  if(a==="raia"){const id=g.dataset.id;if(!id.startsWith("texto:"))vzInvestigar(id,true);return}
+  if(a==="peca")return vzInvestigar(g.dataset.id,false);
+  if(a==="sistg"){const id=g.dataset.id;if(id==="sistema")return;VZ.sisAbertos.has(id)?VZ.sisAbertos.delete(id):VZ.sisAbertos.add(id);return vzDesenharSistema(false)}
+  if(a==="maisis"){VZ.limites[g.dataset.id]=(VZ.limites[g.dataset.id]||40)+80;return vzDesenharSistema(false)}
+  if(a==="sispeca")return vzInvestigar(g.dataset.id,false);
+  if(a==="pecasel"){vzLadoPeca(g.dataset.id);VZ.selPeca=g.dataset.id;return vzDesenharPeca(false)}
+  if(a==="pecatg"){const n=vzAcharNo(g.dataset.k);if(n){await vzAbrirNo(n);vzDesenharPeca(false)}return}
+  if(a==="maispeca"){const c=VZ.arv,dono=vzAcharNo(g.dataset.k);if(dono===c){if(g.dataset.lado==="esq")c.limE+=50;else c.limD+=50}else if(dono)dono.limite+=50;return vzDesenharPeca(false)}});
 
 atualizar();setInterval(atualizar,1500);setInterval(vivo,500);
 </script>
