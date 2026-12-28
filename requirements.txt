@@ -1,2 +1,1 @@
-# 0.0.x: só biblioteca padrão do Python 3.12 (o inventário não usa IA).
-# A partir da 0.1: fastapi, uvicorn e anthropic.
+# Só a biblioteca padrão do Python 3.12: o inventário, o painel e o cliente da API não usam pacote externo.

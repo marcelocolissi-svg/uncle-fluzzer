@@ -1,3 +1,3 @@
-"""Uncle Fluzzer: mapeador de arquitetura de sistemas da Fluzzer."""
+"""Uncle Fluzzer: mapeador de arquitetura de sistemas."""
 
-VERSAO = "0.0.1"
+VERSAO = "0.3.0"

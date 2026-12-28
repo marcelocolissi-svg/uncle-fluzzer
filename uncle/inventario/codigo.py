@@ -15,7 +15,8 @@ EXT_CODIGO = {".ts", ".tsx", ".js", ".jsx", ".sql"}
 # Referências literais. Cada padrão captura um nome.
 RE_TABELA = re.compile(r"""\.from\(\s*["'`]([A-Za-z0-9_]+)["'`]""")
 RE_RPC = re.compile(r"""\.rpc\(\s*["'`]([A-Za-z0-9_]+)["'`]""")
-RE_INVOKE = re.compile(r"""functions\.invoke\(\s*["'`]([A-Za-z0-9_-]+)["'`]""")
+# Aceita quebra de linha entre functions e .invoke e o tipo genérico do TypeScript: invoke<Resposta>("nome").
+RE_INVOKE = re.compile(r"""functions\s*\.invoke\s*(?:<[^>()]*>)?\(\s*["'`]([A-Za-z0-9_-]+)["'`]""")
 RE_URL_FUNCAO = re.compile(r"""functions/v1/([A-Za-z0-9_-]+)""")
 RE_IMPORT = re.compile(r"""(?:import|export)\s[^;]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)""")
 RE_STORAGE = re.compile(r"""storage\s*\.from\(\s*["'`]([A-Za-z0-9_-]+)["'`]""")
@@ -157,30 +158,67 @@ def inventariar(sistema: Sistema) -> dict:
         if o["tipo"] == "servidor":
             o["verify_jwt"] = jwt.get(o["nome"])  # None = padrão da plataforma
 
-        for i, l in enumerate(texto.splitlines(), start=1):
-            prova = f"{rel}:{i}"
-            for m in RE_STORAGE.finditer(l):
-                arestas.append({"de": oid, "para": f"bucket.{m.group(1)}", "tipo": "usa_bucket", "prova": prova})
-            sem_storage = RE_STORAGE.sub("", l)
-            for m in RE_TABELA.finditer(sem_storage):
-                arestas.append({"de": oid, "para": f"tabela.{m.group(1)}", "tipo": "acessa_tabela", "prova": prova})
-            for m in RE_RPC.finditer(l):
-                arestas.append({"de": oid, "para": f"funcao_banco.{m.group(1)}", "tipo": "chama_rpc", "prova": prova})
-            for m in RE_INVOKE.finditer(l):
-                arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor", "prova": prova})
-            for m in RE_URL_FUNCAO.finditer(l):
-                arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor_por_url", "prova": prova})
-            for m in RE_IMPORT.finditer(l):
-                alvo = m.group(1) or m.group(2)
-                r = _resolver_import(rel, alvo, rels, frente, repo)
-                if r is None:
+        # Busca no texto inteiro, e não linha a linha: import e chamada quebrados em várias linhas
+        # (import {\n a,\n b\n} from "x") ficavam de fora. A prova é a linha onde o nome do alvo aparece.
+        inicios = [0]
+        for m in re.finditer("\n", texto):
+            inicios.append(m.end())
+
+        def prova_em(pos: int) -> str:
+            import bisect
+            return f"{rel}:{bisect.bisect_right(inicios, pos)}"
+
+        faixas_storage = []
+        for m in RE_STORAGE.finditer(texto):
+            faixas_storage.append((m.start(), m.end()))
+            arestas.append({"de": oid, "para": f"bucket.{m.group(1)}", "tipo": "usa_bucket", "prova": prova_em(m.start(1))})
+        for m in RE_TABELA.finditer(texto):
+            if any(i <= m.start() < f for i, f in faixas_storage):
+                continue
+            arestas.append({"de": oid, "para": f"tabela.{m.group(1)}", "tipo": "acessa_tabela", "prova": prova_em(m.start(1))})
+        for m in RE_RPC.finditer(texto):
+            arestas.append({"de": oid, "para": f"funcao_banco.{m.group(1)}", "tipo": "chama_rpc", "prova": prova_em(m.start(1))})
+        for m in RE_INVOKE.finditer(texto):
+            arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor", "prova": prova_em(m.start(1))})
+        for m in RE_URL_FUNCAO.finditer(texto):
+            arestas.append({"de": oid, "para": f"servidor.{m.group(1)}", "tipo": "chama_servidor_por_url", "prova": prova_em(m.start(1))})
+        for m in RE_IMPORT.finditer(texto):
+            alvo = m.group(1) or m.group(2)
+            prova = prova_em(m.start(1) if m.group(1) else m.start(2))
+            r = _resolver_import(rel, alvo, rels, frente, repo)
+            if r is None:
+                continue
+            if r.startswith("?"):
+                avisos.append({"tipo": "import_sem_arquivo", "de": oid, "alvo": r[1:], "prova": prova})
+                continue
+            destino = objeto_de_arquivo(r)
+            if destino != oid:
+                arestas.append({"de": oid, "para": destino, "tipo": "importa", "prova": prova})
+
+    # Nome de função do servidor escrito como texto em outro arquivo (wrapper como chamarFunction("x"),
+    # escolha num ?: entre "a-send-message" e "b-send-message", endereço montado como `${base}/x?...`).
+    # É ligação mais fraca que invoke: entra como cita_nome_da_funcao e conta como chamador.
+    if nomes_funcoes:
+        ja = {(a["de"], a["para"]) for a in arestas if a["tipo"].startswith("chama_servidor")}
+        rx_nome = re.compile(r"""["'`/](""" + "|".join(map(re.escape, sorted(nomes_funcoes, key=len, reverse=True))) + r""")(?=["'`?/])""")
+        for p in arquivos:
+            rel = p.relative_to(repo).as_posix()
+            if _ignorado(rel, sistema) or not rel.endswith((".ts", ".tsx", ".js", ".jsx")):
+                continue
+            oid = objeto_de_arquivo(rel)
+            if oid.startswith("teste."):  # teste que cita a função não é quem a chama em produção
+                continue
+            texto = p.read_text(encoding="utf-8", errors="replace")
+            for m in rx_nome.finditer(texto):
+                para = f"servidor.{m.group(1)}"
+                if para == oid or (oid, para) in ja:
                     continue
-                if r.startswith("?"):
-                    avisos.append({"tipo": "import_sem_arquivo", "de": oid, "alvo": r[1:], "prova": prova})
+                inicio = texto.rfind("\n", 0, m.start()) + 1
+                if texto[inicio:m.start()].lstrip().startswith(("//", "*", "/*")):  # comentário
                     continue
-                destino = objeto_de_arquivo(r)
-                if destino != oid:
-                    arestas.append({"de": oid, "para": destino, "tipo": "importa", "prova": prova})
+                ja.add((oid, para))
+                arestas.append({"de": oid, "para": para, "tipo": "cita_nome_da_funcao",
+                                "prova": f"{rel}:{texto.count(chr(10), 0, m.start(1)) + 1}"})
 
     # Objetos que só aparecem como destino (tabelas, rpc, buckets) entram como referenciados.
     for a in arestas:
@@ -194,7 +232,7 @@ def inventariar(sistema: Sistema) -> dict:
         if nome.split(".", 1)[1] not in nomes_funcoes:
             provas = sorted({a["prova"] for a in arestas if a["para"] == nome})[:5]
             avisos.append({"tipo": "chamada_para_funcao_inexistente", "alvo": nome, "provas": provas})
-    chamadas = {a["para"] for a in arestas if a["tipo"].startswith("chama_servidor")}
+    chamadas = {a["para"] for a in arestas if a["tipo"].startswith("chama_servidor") or a["tipo"] == "cita_nome_da_funcao"}
     for n in nomes_funcoes:
         if f"servidor.{n}" not in chamadas:
             avisos.append({"tipo": "funcao_sem_chamador_no_codigo", "alvo": f"servidor.{n}",

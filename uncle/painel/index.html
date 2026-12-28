@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Uncle Fluzzer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/uncle.ico">
+<style>
+@font-face{font-family:Inter;src:url(/fontes/inter-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Inter;src:url(/fontes/inter-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:Inter;src:url(/fontes/inter-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Space Grotesk";src:url(/fontes/space-grotesk-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Space Grotesk";src:url(/fontes/space-grotesk-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Space Grotesk";src:url(/fontes/space-grotesk-700.woff2) format("woff2");font-weight:700}
+:root{--chao:#0B0F14;--topo:#0E131A;--painel:#121821;--fundo2:#0E131A;--linha:#1F2A38;--linha2:#233041;--texto:#E6EDF3;--apoio:#8B98A7;--fraco:#6B7785;
+  --marca:#A78BFA;--marca2:#C4B5FD;--agora:#FBBF24;--feito:#34D399;--espera:#60A5FA;--falha:#F87171;--pausa:#FB923C;--vazio:#233041;
+  --t:"Space Grotesk",Inter,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--chao);color:var(--texto);font:14px/1.45 Inter,system-ui,sans-serif}
+button{font:600 13px Inter,sans-serif;cursor:pointer;color:var(--texto);background:transparent;border:1px solid var(--linha2);border-radius:9px;padding:8px 13px}
+button:hover:not(:disabled){border-color:var(--marca);color:var(--marca2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+.cinza{color:var(--apoio)}.fraco{color:var(--fraco)}
+code{font:12px ui-monospace,Consolas,monospace;color:#B6C2CF;background:#18202B;border-radius:5px;padding:1px 5px}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+@keyframes pulso-a{0%{box-shadow:0 0 0 0 rgba(251,191,36,.6)}70%{box-shadow:0 0 0 9px rgba(251,191,36,0)}100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}}
+.bola{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;background:#4B5563}
+.bola.ok{background:var(--feito)}.bola.vivo{background:var(--feito);animation:pulso 2s infinite}
+.bola.rodando{background:var(--agora);animation:pulso-a 1.6s infinite}.bola.espera{background:var(--espera)}
+.bola.pausa{background:var(--pausa)}.bola.fora{background:var(--falha)}
+
+header.topo{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 36px;border-bottom:1px solid #1C2633;background:var(--topo);position:sticky;top:0;z-index:5}
+.marca{display:flex;align-items:center;gap:12px}
+.marca b{font:700 24px var(--t);letter-spacing:-.02em}.marca b span{color:var(--marca)}
+.versao{font-size:12px;color:var(--apoio);border:1px solid var(--linha2);border-radius:999px;padding:3px 9px}
+select{background:var(--painel);color:var(--texto);border:1px solid var(--linha2);border-radius:9px;padding:8px 10px;font:600 13px Inter,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--painel);border:1px solid var(--linha2);border-radius:999px;padding:7px 13px 7px 11px;font:500 13px Inter,sans-serif}
+.chip b{font-weight:600}
+.esp{flex:1}
+.vivo-pill{display:flex;align-items:center;gap:8px;background:rgba(52,211,153,.12);color:#6EE7B7;border-radius:999px;padding:7px 13px;font:600 12px Inter,sans-serif;letter-spacing:.06em}
+.vivo-pill.ruim{background:rgba(248,113,113,.12);color:#FCA5A5}
+.faixa{display:none;padding:12px 36px;font-size:14px;border-bottom:1px solid}
+.faixa.amarela{display:block;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.35);color:#FDE68A}
+
+main{max-width:1400px;margin:0 auto;padding:26px 36px 60px;display:flex;flex-direction:column;gap:22px}
+.linha{display:flex;flex-wrap:wrap;gap:22px}
+.card{background:var(--painel);border:1px solid var(--linha);border-radius:16px;padding:22px 24px;min-width:0}
+.card h2{margin:0;font:700 20px var(--t);letter-spacing:-.01em}
+.rot{font:600 12px Inter,sans-serif;color:var(--apoio);letter-spacing:.06em;text-transform:uppercase}
+.cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.etq{font-size:12px;border-radius:999px;padding:3px 10px;white-space:nowrap;background:rgba(167,139,250,.14);color:var(--marca2)}
+.etq.verde{background:rgba(52,211,153,.13);color:#6EE7B7}.etq.amarela{background:rgba(251,191,36,.13);color:#FCD34D}
+.etq.vermelha{background:rgba(248,113,113,.13);color:#FCA5A5}.etq.azul{background:rgba(96,165,250,.13);color:#93C5FD}
+.etq.cinza2{background:transparent;border:1px solid var(--linha2);color:var(--apoio)}
+.caixa{background:var(--fundo2);border-radius:12px;padding:12px 14px}
+.caixa .rot{text-transform:none;letter-spacing:0;font-weight:500}
+.n1{font:700 26px/1.2 var(--t);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.grade{display:grid;gap:10px}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.primario{background:var(--marca);color:#0B0F14;border-color:var(--marca)}.primario:hover:not(:disabled){color:#0B0F14;background:var(--marca2)}
+.perigo:hover:not(:disabled){border-color:var(--falha);color:#FCA5A5}
+
+/* passos da rodada */
+.passos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 18px}
+.passo{background:var(--fundo2);border:1px solid #1C2633;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.passo .topo-p{display:flex;align-items:center;gap:8px;font:600 14px var(--t)}
+.passo .sub{font-size:12px;color:var(--apoio)}
+.passo.feito{border-color:rgba(52,211,153,.35)}.passo.agora{border-color:rgba(251,191,36,.5)}.passo.depois{opacity:.55}
+.botoes{display:flex;flex-wrap:wrap;gap:10px}
+
+.rodada{flex:999 1 700px}
+.cob{flex:1 1 380px}
+.anel-linha{display:flex;align-items:center;gap:22px}
+.tipos{display:flex;flex-direction:column;gap:7px;margin-top:16px;max-height:330px;overflow:auto;padding-right:4px}
+.tl{display:grid;grid-template-columns:130px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
+.tl .nome{color:#B6C2CF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pilha{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--vazio)}
+.pilha i{display:block;height:100%}
+.tl .num{text-align:right;color:var(--apoio);font-variant-numeric:tabular-nums}
+.legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--apoio)}
+.legenda span{display:flex;align-items:center;gap:6px}.legenda i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+.cart .barra{height:16px;background:var(--linha);border-radius:999px;overflow:hidden;position:relative;margin:10px 0 14px}
+.cart .barra i{position:absolute;inset:0 auto 0 0;background:var(--agora);border-radius:999px;transition:width 1s linear}
+.cart .titulo{font:700 30px/1.1 var(--t);letter-spacing:-.02em}
+.cart .titulo span{color:var(--agora)}
+.atual{background:var(--fundo2);border-radius:12px;padding:11px 14px;font-size:13px;color:#B6C2CF;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* mapa */
+.mapa{flex:999 1 760px}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.filtros input{flex:1 1 240px;background:var(--fundo2);color:var(--texto);border:1px solid var(--linha2);border-radius:9px;padding:8px 11px;font:500 13px Inter,sans-serif}
+.lista{display:flex;flex-direction:column;max-height:640px;overflow:auto}
+.obj{display:grid;grid-template-columns:14px minmax(0,1fr) 170px 70px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid #1C2633;font-size:13px;cursor:pointer;border-radius:6px}
+.obj:hover{background:#161E29}
+.obj .id{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obj .id b{font-weight:600}
+.obj .n{text-align:right;color:var(--apoio);font-variant-numeric:tabular-nums}
+.marcador{width:10px;height:10px;border-radius:3px;background:var(--vazio)}
+.m-ligado{background:var(--feito)}.m-desligado{background:var(--pausa)}.m-quebrado{background:var(--falha)}.m-sem_uso{background:#94A3B8}
+.m-desconhecido{background:var(--espera)}.m-mecanica{background:#334155}.m-esperando_banco{background:transparent;border:1px dashed var(--espera)}
+.m-sem_ficha{background:transparent;border:1px solid var(--fraco)}
+
+.lateral{flex:1 1 380px;display:flex;flex-direction:column;gap:22px}
+.aviso{padding:9px 0;border-top:1px solid #1C2633;font-size:13px}
+.aviso b{font-weight:600}
+.feed{display:flex;flex-direction:column;max-height:420px;overflow:auto}
+.ev{display:grid;grid-template-columns:48px 70px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #1C2633;font-size:13px}
+.ev time{color:var(--fraco);font-variant-numeric:tabular-nums}
+.tipo{justify-self:start;align-self:start;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:1px 7px}
+.tipo.feita{background:rgba(52,211,153,.14);color:#6EE7B7}.tipo.aviso{background:rgba(251,191,36,.14);color:#FCD34D}
+.tipo.falha{background:rgba(248,113,113,.14);color:#FCA5A5}.tipo.outro{background:rgba(96,165,250,.14);color:#93C5FD}
+
+/* gaveta */
+.gaveta{position:fixed;top:0;right:0;bottom:0;width:min(640px,96vw);background:var(--painel);border-left:1px solid var(--linha);transform:translateX(100%);transition:transform .25s;z-index:20;display:flex;flex-direction:column}
+.gaveta.aberta{transform:none}
+.gaveta header{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--linha)}
+.gaveta header h3{margin:0;font:700 18px var(--t);word-break:break-all}.gaveta header button{margin-left:auto;flex:none}
+.gaveta .corpo{padding:16px 22px 40px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.gaveta h4{margin:0 0 6px;font:600 13px Inter,sans-serif;color:var(--apoio);letter-spacing:.06em;text-transform:uppercase}
+.afirma{padding:8px 0;border-top:1px solid #1C2633;font-size:13px}
+.afirma .meta{font-size:12px;color:var(--apoio);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ok-p{color:#6EE7B7}.ruim-p{color:#FCA5A5}
+.lig{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid #1C2633;font-size:12px}
+.lig a{color:var(--marca2);cursor:pointer;text-decoration:none;word-break:break-all}.lig a:hover{text-decoration:underline}
+dialog{background:var(--painel);color:var(--texto);border:1px solid var(--linha2);border-radius:16px;padding:22px 24px;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 6px;font:700 20px var(--t)}
+dialog label{display:block;font-size:13px;color:var(--apoio);margin:14px 0 6px}
+dialog input,dialog select{width:100%;background:var(--fundo2);color:var(--texto);border:1px solid var(--linha2);border-radius:9px;padding:9px 11px;font:500 14px Inter,sans-serif}
+.opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opcao{border:1px solid var(--linha2);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--fundo2)}
+.opcao b{display:block;font:600 14px var(--t)}.opcao span{font-size:12px;color:var(--apoio)}
+.opcao.sel{border-color:var(--marca);background:rgba(167,139,250,.1)}
+.previsto{margin-top:14px;font-size:14px}.previsto b{font:700 22px var(--t)}
+.erro{color:#FCA5A5;font-size:13px;margin-top:10px;min-height:18px}
+.acoes{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.vazio{color:var(--apoio);font-size:14px;padding:18px 0}
+.proximo{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,rgba(167,139,250,.14),rgba(167,139,250,.04));border:1px solid rgba(167,139,250,.4);border-radius:16px;padding:16px 22px}
+.proximo .seta{font:700 13px var(--t);letter-spacing:.06em;text-transform:uppercase;color:var(--marca2);white-space:nowrap}
+.proximo .txt{flex:1;font-size:15px}.proximo .txt b{font-weight:600}
+.proximo.rodando{background:linear-gradient(90deg,rgba(251,191,36,.14),rgba(251,191,36,.03));border-color:rgba(251,191,36,.45)}
+.proximo.rodando .seta{color:#FCD34D}
+.aviso-fim{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(140%);transition:transform .3s;z-index:30;background:#16202B;border:1px solid var(--linha2);border-radius:14px;padding:14px 20px;font-size:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:min(720px,92vw)}
+.div{padding:10px 0;border-top:1px solid #1C2633;font-size:13px;cursor:pointer;border-radius:6px}.div:hover{background:#161E29}
+.div .meta{font-size:12px;color:var(--apoio);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.div s{color:var(--fraco)}
+.fx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid #1C2633;font-size:13px;cursor:pointer;border-radius:6px}.fx:hover{background:#161E29}
+.ver-aud{margin-top:6px;padding:7px 10px;border-radius:8px;background:var(--fundo2);font-size:12px}
+.ver-aud.u-ligado{border-left:3px solid var(--feito)}.ver-aud.u-sem_uso{border-left:3px solid var(--fraco)}.ver-aud.u-desconhecido{border-left:3px solid var(--espera)}
+.uso-cab{font-size:12px;color:var(--apoio);margin:12px 0 2px}.uso-cab b{color:var(--texto)}
+.ver-aud.confirmado{border-left:3px solid var(--feito)}.ver-aud.corrigido{border-left:3px solid var(--pausa)}.ver-aud.sem_prova{border-left:3px solid var(--espera)}.ver-aud.falso{border-left:3px solid var(--falha)}
+.lista-fluxos label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:13px;color:var(--texto);margin:0}
+.lista-fluxos input{width:auto;margin-top:3px}
+.aviso-fim.ver{transform:translateX(-50%) translateY(0)}
+.aviso-fim.ok{border-color:rgba(52,211,153,.5)}.aviso-fim.ruim{border-color:rgba(251,191,36,.55)}
+/* visões (0.3.0) */
+.visoes{scroll-margin-top:90px}.visoes .cab{flex-wrap:wrap}
+.abas{display:flex;gap:6px;margin-left:10px}.abas button.sel{border-color:var(--marca);color:var(--marca2);background:rgba(167,139,250,.08)}
+.vz-ferr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.vz-ferr button{padding:7px 11px}
+.vz-barra{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px;color:var(--apoio);margin:4px 0 10px;min-height:22px}
+.vz-barra a{color:var(--marca2);cursor:pointer}.vz-barra label{display:flex;gap:6px;align-items:center;cursor:pointer}.vz-barra input{width:auto;margin:0}
+.vz-leg{display:flex;gap:12px;flex-wrap:wrap;margin-left:auto}.vz-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.vz-corpo{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;height:660px}
+.vz-tela{position:relative;background:var(--fundo2);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+.vz-dica{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--fraco);pointer-events:none}
+#vz-svg{width:100%;height:100%;display:block;cursor:grab;user-select:none;touch-action:none}#vz-svg.arrastando{cursor:grabbing}
+.vz-lado{background:var(--fundo2);border:1px solid var(--linha);border-radius:14px;padding:16px 18px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:14px}
+.vz-lado h4{margin:0 0 6px;font:600 12px Inter,sans-serif;color:var(--apoio);letter-spacing:.06em;text-transform:uppercase}
+.vz-lado h3{margin:0;font:700 17px var(--t);word-break:break-word}
+.vz-lado .bloco{border-top:1px solid #1C2633;padding-top:12px}
+.vz-lado .acoes{display:flex;gap:6px;flex-wrap:wrap}.vz-lado .acoes button{padding:6px 10px;font-size:12px}
+.vz-falha-c{border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.06);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.vz-falha-c.sel{border-color:var(--falha);background:rgba(248,113,113,.12);cursor:default}
+.vz-falha-c b{color:#FCA5A5}.vz-falha-c .ef{margin-top:4px;color:var(--apoio)}
+.vz-passo-l{display:flex;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer;align-items:baseline}.vz-passo-l:hover{background:#161E29}
+.vz-passo-l .n{font:700 12px var(--t);color:var(--apoio);min-width:20px}.vz-passo-l.at{background:#161E29;outline:1px solid #2A3747}
+.vz-prova{font:12px ui-monospace,Consolas,monospace;padding:3px 8px;border-radius:6px;margin:4px 4px 0 0}
+.vz-prova.aberta{border-color:var(--marca);color:var(--marca2)}
+.vz-cod{margin:6px 0 2px;background:#090D12;border:1px solid var(--linha);border-radius:8px;padding:8px 0;font:12px/1.55 ui-monospace,Consolas,monospace;overflow:auto;max-height:360px}
+.vz-cod div{white-space:pre;padding:0 10px 0 0;color:#C9D3DD}.vz-cod div.m{background:rgba(248,113,113,.13);box-shadow:inset 2px 0 0 var(--falha)}
+.vz-cod span{color:var(--fraco);display:inline-block;width:46px;text-align:right;margin-right:12px;user-select:none}
+.vz-cod-pe{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--fraco)}.vz-cod-pe a{color:var(--marca2);cursor:pointer}
+.vz-orig{font-size:12px;line-height:1.7}.vz-orig a{color:var(--marca2);cursor:pointer}
+.vz-raia{fill:none;stroke:#1C2633}.vz-raia-cab{fill:#0F151D;stroke:#1C2633}
+.vz-tipo{fill:#8B98A7;font:11px Inter,sans-serif}.vz-nome{fill:#E6EDF3;font:600 13px Inter,sans-serif}.vz-nf{fill:#FCA5A5;font:600 11px Inter,sans-serif}
+.vz-tarefa{fill:#121821;stroke:#2A3747;stroke-width:1}.vz-tarefa.sel{stroke:#E6EDF3;stroke-width:2}
+.vz-ord{fill:#8B98A7;font:700 12px "Space Grotesk",Inter,sans-serif}.vz-rot{fill:#E6EDF3;font:12px Inter,sans-serif}
+.vz-mais{fill:#0E131A;stroke:#3A4A5E}.vz-mais-t{fill:#C4B5FD;font:700 14px Inter,sans-serif}
+.vz-falha{fill:#3B1517;stroke:#F87171;stroke-width:1.5}.vz-falha.sel{fill:#F87171}.vz-falha-t{fill:#FCA5A5;font:700 11px Inter,sans-serif}.vz-falha.sel+.vz-falha-t{fill:#1A0B0B}
+.vz-dim{opacity:.28}.vz-fluxo{stroke:#5B6B7E;stroke-width:1.5;fill:none}.vz-evento{fill:#0E131A;stroke:#8B98A7;stroke-width:1.5}.vz-evento.fim{stroke-width:4}
+.vz-clic{cursor:pointer}.vz-clic:hover .vz-tarefa{stroke:#C4B5FD}.vz-clic:hover .vz-raia-cab{fill:#131B25}
+.vz-item{fill:#161E29;stroke:#233041}.vz-clic:hover .vz-item{stroke:#C4B5FD}.vz-item-t{fill:#B6C2CF;font:12px Inter,sans-serif}
+.mm-no rect{fill:#121821;stroke:#2A3747}.mm-no.centro rect{fill:#1A2230;stroke:#C4B5FD;stroke-width:1.5}.mm-no.sel rect{stroke:#E6EDF3;stroke-width:2}
+.mm-no.caminho rect{stroke:#E6EDF3}.mm-no.grupo rect{fill:#0F151D}.mm-no.fraco{opacity:.55}
+.mm-t{fill:#E6EDF3;font:13px Inter,sans-serif}.mm-c{fill:#8B98A7;font:11px Inter,sans-serif}.mm-r{fill:#6B7785;font:11px Inter,sans-serif}
+.mm-aresta{fill:none;stroke:#334155;stroke-width:1.2}.mm-aresta.fraca{stroke-dasharray:4 4}.mm-aresta.caminho{stroke:#E6EDF3;stroke-width:2.2}
+.mm-tg{fill:#0E131A;stroke:#3A4A5E}.mm-tg-t{fill:#C4B5FD;font:700 13px Inter,sans-serif}
+@media (max-width:1100px){.vz-corpo{grid-template-columns:1fr;height:auto}.vz-tela{height:560px}.vz-lado{max-height:620px}}
+@media (max-width:1000px){header.topo,main{padding-left:16px;padding-right:16px}.passos{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#A78BFA"/><path d="M11 8.5v10a6 6 0 0 0 12 0v-10" fill="none" stroke="#0B0F14" stroke-width="4.2" stroke-linecap="round"/></svg>
+    <b>Uncle <span>Fluzzer</span></b><span class="versao" id="versao">v0.1</span>
+  </div>
+  <select id="rodada-sel" title="Rodada"></select>
+  <div class="chips">
+    <div class="chip" id="c-repo"><span class="bola"></span><b>Repositório</b><span class="cinza" id="c-repo-t">…</span></div>
+    <div class="chip" id="c-banco"><span class="bola"></span><b>Foto do banco</b><span class="cinza" id="c-banco-t">…</span></div>
+    <div class="chip" id="c-chave"><span class="bola"></span><b>Chave da API</b><span class="cinza" id="c-chave-t">…</span></div>
+  </div>
+  <div class="esp"></div>
+  <div class="vivo-pill" id="vivo"><span class="bola vivo" id="vivo-b"></span><span id="vivo-t">AO VIVO</span></div>
+  <button class="perigo" id="b-desligar" title="Para o servidor do Uncle. Fechar a janela não desliga nada.">Desligar</button>
+</header>
+<div class="faixa" id="faixa"></div>
+<main>
+  <div class="proximo" id="proximo"><span class="seta" id="prox-r">Próximo passo</span><span class="txt" id="prox-t">Carregando…</span><button class="primario" id="prox-b" style="display:none"></button></div>
+  <div class="linha">
+    <section class="card rodada">
+      <div class="cab"><h2 id="r-titulo">Rodada</h2><span class="etq cinza2" id="r-commit">sem rodada</span><span class="esp"></span><span class="cinza" id="r-tarefa"></span></div>
+      <div class="passos" id="passos"></div>
+      <div class="botoes">
+        <button class="primario" id="b-inv">Atualizar e inventariar</button>
+        <button id="b-cart">Rodar o cartógrafo</button>
+        <button id="b-aud">Rodar o auditor</button>
+        <button id="b-rast">Rastrear fluxos</button>
+        <button id="b-parar" style="display:none" class="perigo">Parar</button>
+        <button id="b-repo">Escolher outro clone</button>
+      </div>
+      <div class="cart" id="cart" style="margin-top:20px"></div>
+    </section>
+    <section class="card cob">
+      <div class="cab"><h2>Cobertura</h2><span class="esp"></span><span class="etq" id="cob-fecha">…</span></div>
+      <div class="anel-linha">
+        <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" stroke="#1F2A38" stroke-width="12" fill="none"/>
+          <circle id="anel" cx="66" cy="66" r="56" stroke="#34D399" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="351.9" stroke-dashoffset="351.9" transform="rotate(-90 66 66)" style="transition:stroke-dashoffset 1s"/>
+          <text x="66" y="62" text-anchor="middle" fill="#E6EDF3" font-family="Space Grotesk" font-weight="700" font-size="28" id="anel-t">0%</text>
+          <text x="66" y="84" text-anchor="middle" fill="#8B98A7" font-family="Inter" font-size="12">com ficha</text></svg>
+        <div class="grade" style="flex:1">
+          <div class="caixa"><div class="rot">Fichas obrigatórias</div><div class="n1" id="cob-n">0 de 0</div></div>
+          <div class="caixa"><div class="rot" id="cob-esp-r">Esperando a foto do banco</div><div class="n1" id="cob-esp">0</div></div>
+        </div>
+      </div>
+      <div class="cinza" id="cob-pq" style="font-size:13px;margin-top:12px"></div>
+      <div class="tipos" id="tipos"></div>
+      <div class="legenda"><span><i style="background:var(--feito)"></i>com ficha</span><span><i style="background:var(--falha)"></i>prova a conferir</span>
+        <span><i style="background:#475569"></i>sem ficha</span><span><i style="background:#334155;opacity:.6"></i>ficha mecânica</span><span><i style="background:var(--espera)"></i>esperando o banco</span><span><i style="background:var(--pausa)"></i>citado sem definição</span></div>
+    </section>
+  </div>
+
+  <div class="linha">
+    <section class="card" style="flex:1 1 560px">
+      <div class="cab"><h2>Divergências do auditor</h2><span class="cinza" id="dv-cont"></span><span class="esp"></span><span class="etq" id="dv-etq">sem auditoria</span></div>
+      <div class="grade g4" id="dv-grade"></div>
+      <div id="dv-lista" style="margin-top:12px;max-height:460px;overflow:auto"></div>
+    </section>
+    <section class="card" style="flex:1 1 380px">
+      <div class="cab"><h2>Fluxos</h2><span class="esp"></span><span class="etq" id="fx-etq">0 de 0</span></div>
+      <div id="fx-lista"></div>
+    </section>
+  </div>
+
+  <div class="linha">
+    <section class="card visoes" id="visoes" style="flex:1 1 100%">
+      <div class="cab"><h2>Visões</h2>
+        <div class="abas" id="vz-abas"><button data-v="fluxo" class="sel">Fluxos em BPMN</button><button data-v="mapa">Mapa mental</button></div>
+        <span class="esp"></span>
+        <div class="vz-ferr">
+          <select id="vz-fluxo" title="Fluxo"></select>
+          <button id="vz-bpmn" title="Baixa o fluxo em BPMN 2.0, para abrir no Camunda Modeler ou no bpmn.io">Baixar .bpmn</button>
+          <button id="vz-ajustar" title="Mostrar tudo">Ajustar</button><button id="vz-menos" title="Diminuir">−</button><button id="vz-mais" title="Aumentar">+</button>
+        </div>
+      </div>
+      <div class="vz-barra" id="vz-barra"></div>
+      <div class="vz-corpo">
+        <div class="vz-tela"><svg id="vz-svg" aria-label="Diagrama"><defs><marker id="vz-seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#5B6B7E"/></marker></defs><g id="vz-g"></g><g id="vz-g2"></g></svg>
+          <div class="vz-dica" id="vz-dica">Arraste para mover · roda do mouse para aproximar</div></div>
+        <aside class="vz-lado" id="vz-lado"><div class="cinza">Carregando…</div></aside>
+      </div>
+    </section>
+  </div>
+
+  <div class="linha">
+    <section class="card mapa">
+      <div class="cab"><h2>Mapa</h2><span class="cinza" id="m-cont"></span><span class="esp"></span></div>
+      <div class="filtros">
+        <input id="busca" placeholder="Buscar pelo nome (por exemplo ai-reply, deals, useReports)">
+        <select id="f-tipo"><option value="">Todos os tipos</option></select>
+        <select id="f-classe"><option value="">Todas as situações</option><option value="ficha">Com ficha</option><option value="sem_ficha">Sem ficha</option>
+          <option value="prova">Prova a conferir</option><option value="mecanica">Ficha mecânica</option><option value="esperando_banco">Esperando o banco</option>
+          <option value="e:ligado">Ligado</option><option value="e:desligado">Desligado</option><option value="e:quebrado">Quebrado</option><option value="e:sem_uso">Sem uso</option><option value="e:desconhecido">Desconhecido</option>
+          <option value="auditada">Auditada</option><option value="divergente">Com divergência do auditor</option></select>
+      </div>
+      <div class="obj" style="cursor:default;border-top:0;color:var(--fraco);font-size:12px"><span></span><span>Objeto</span><span>Situação</span><span class="n">Chegam</span><span class="n">Saem</span></div>
+      <div class="lista" id="lista"></div>
+    </section>
+    <div class="lateral">
+      <section class="card"><div class="cab"><h2>Avisos mecânicos</h2><span class="esp"></span><span class="etq amarela" id="av-n">0</span></div><div id="avisos"></div></section>
+      <section class="card"><div class="cab"><h2>Acontecimentos</h2></div><div class="feed" id="feed"></div></section>
+    </div>
+  </div>
+</main>
+
+<div class="aviso-fim" id="aviso-fim"></div>
+<aside class="gaveta" id="gaveta" aria-label="Ficha do objeto"><header><h3 id="g-titulo"></h3><button id="g-fechar">Fechar</button></header><div class="corpo" id="g-corpo"></div></aside>
+
+<dialog id="d-cart">
+  <h3 id="dc-titulo">Rodar o cartógrafo</h3>
+  <div class="cinza" style="font-size:13px" id="dc-texto">Cada objeto vira uma ficha escrita pela IA com prova de arquivo e linha, e cada prova é conferida pelo código antes de valer. Só os objetos ainda sem ficha entram.</div>
+  <label>Quanto rodar</label>
+  <div class="opcoes" id="o-quanto">
+    <div class="opcao sel" data-v="amostra"><b id="dc-am">Amostra de 12</b><span>um pouco de cada tipo, direto, para conferir a qualidade</span></div>
+    <div class="opcao" data-v="lote"><b>Tudo em lote</b><span>metade do preço; volta em até 24 h, quase sempre em menos de uma</span></div>
+    <div class="opcao" data-v="direto"><b>Tudo direto</b><span>preço cheio, acompanhando objeto a objeto</span></div>
+  </div>
+  <div id="dc-parte-bloco" style="display:none">
+  <label>Parte do sistema</label>
+  <div class="opcoes" id="o-parte">
+    <div class="opcao sel" data-v=""><b>Tudo</b><span id="pt-tudo">todas as fichas ainda sem auditoria</span></div>
+    <div class="opcao" data-v="backend"><b>Só o back-end</b><span id="pt-backend">servidor, banco, rotinas e código compartilhado</span></div>
+    <div class="opcao" data-v="frontend"><b>Só o front-end</b><span id="pt-frontend">telas, componentes, hooks e bibliotecas</span></div>
+  </div>
+  </div>
+  <label>Modelo</label>
+  <div class="opcoes" id="o-modelo"></div>
+  <div class="previsto" id="previsto">Calculando…</div>
+  <label for="teto">Teto de gasto em dólares (a passada direta para sozinha ao chegar nele; o lote só sai se o teto cobrir a estimativa)</label>
+  <input id="teto" type="number" min="0" step="0.5" inputmode="decimal">
+  <div class="erro" id="d-erro"></div>
+  <div class="acoes"><button id="d-cancelar">Cancelar</button><button class="primario" id="d-ok" disabled>Rodar</button></div>
+</dialog>
+
+<dialog id="d-rast">
+  <h3>Rastrear fluxos</h3>
+  <div class="cinza" style="font-size:13px">O rastreador segue cada fluxo de ponta a ponta abrindo o código e o banco sozinho, com cache para não pagar de novo a conversa a cada passo. Entrega o caminho, os pontos onde o fluxo falha ou cala um erro, e onde as fichas erraram. Comece por um fluxo só.</div>
+  <label>Fluxos</label>
+  <div class="lista-fluxos" id="rs-fluxos"></div>
+  <label>Modelo</label>
+  <div class="opcoes" id="rs-modelo"></div>
+  <div class="previsto" id="rs-previsto">Calculando…</div>
+  <label for="rs-teto">Teto de gasto em dólares (o rastreador para sozinho ao chegar nele, mesmo no meio de um fluxo)</label>
+  <input id="rs-teto" type="number" min="0" step="0.5" inputmode="decimal">
+  <div class="erro" id="rs-erro"></div>
+  <div class="acoes"><button id="rs-cancelar">Cancelar</button><button class="primario" id="rs-ok" disabled>Rastrear</button></div>
+</dialog>
+
+<dialog id="d-repo">
+  <h3>Clone do sistema</h3>
+  <div class="cinza" style="font-size:13px">Pasta de um clone do repositório que o Uncle deve ler. Sem escolha, ele usa o clone próprio, que o instalador baixa em <code>%LOCALAPPDATA%\UncleFluzzer\repos\trilo</code>, fora do OneDrive.</div>
+  <label for="repo-c">Caminho da pasta</label><input id="repo-c" placeholder="C:\Users\...\remix-of-remix-of-subido-flow-crm">
+  <div class="erro" id="r-erro"></div>
+  <div class="acoes"><button id="r-cancelar">Cancelar</button><button class="primario" id="r-ok">Usar esta pasta</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("pt-BR");
+const usd=n=>"US$ "+Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const NOMES={servidor:"Funções do servidor",compartilhado:"Módulos do servidor",tela:"Telas",componente:"Componentes",componente_base:"Componentes de base",
+  hook:"Hooks",contexto:"Contextos",lib:"Bibliotecas",integracao:"Integrações",config:"Configuração",teste:"Testes",migracao:"Migrações",
+  config_raiz:"Arquivos da raiz",arquivo:"Outros arquivos",tabela:"Tabelas",view:"Views",funcao_banco:"Funções do banco",gatilho:"Gatilhos",
+  politica:"Políticas",rotina:"Rotinas",bucket:"Buckets",tipo_banco:"Tipos do banco",publicacao:"Publicações",extensao:"Extensões",sequencia:"Sequências",
+  types:"Tipos",styles:"Estilos",frente_outro:"Frente, outros",gatilho_plataforma:"Gatilhos do Supabase"};
+const ESTADOS={ligado:["Ligado","verde"],desligado:["Desligado","amarela"],quebrado:["Quebrado","vermelha"],sem_uso:["Sem uso","cinza2"],desconhecido:["Desconhecido","azul"]};
+const CLASSES={ficha:"com ficha",sem_ficha:"sem ficha",mecanica:"ficha mecânica",esperando_banco:"esperando o banco"};
+let parte="",E=null,rodadaSel="",objetos=[],ultimoOk=0,eventosVistos=0,quanto="amostra",modelo="",estimativas={},passe="cartografo",modeloRs="",divCache=null;
+const PASSES={cartografo:{titulo:"Rodar o cartógrafo",texto:"Cada objeto vira uma ficha escrita pela IA com prova de arquivo e linha, e cada prova é conferida pelo código antes de valer. Só os objetos ainda sem ficha entram.",amostra:12,estimar:"/api/estimar",rodar:"/api/cartografo"},
+  auditor:{titulo:"Rodar o auditor",texto:"Cada ficha é conferida item por item contra o mesmo código que o cartógrafo leu, por um pedido que manda desconfiar: confirmado, corrigido, sem prova ou falso, sempre com a linha. Só as fichas ainda sem auditoria entram. Comece pela amostra.",amostra:20,estimar:"/api/estimar_auditor",rodar:"/api/auditor"}};
+const VERED={confirmado:["confirmado","verde"],corrigido:["corrigido","amarela"],sem_prova:["sem prova","azul"],falso:["falso","vermelha"]};
+
+async function api(c,op){const r=await fetch(c,op);const j=await r.json();if(!r.ok)throw new Error(j.erro||r.statusText);return j}
+const post=(c,b)=>api(c,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});
+
+async function atualizar(){
+  try{E=await api("/api/estado"+(rodadaSel?"?rodada="+encodeURIComponent(rodadaSel):""));ultimoOk=Date.now();desenhar()}catch(e){}
+}
+function vivo(){const idade=(Date.now()-ultimoOk)/1000,el=$("vivo"),b=$("vivo-b");
+  if(ultimoOk&&idade<5){el.className="vivo-pill";b.className="bola vivo";$("vivo-t").textContent="AO VIVO · "+new Date(ultimoOk).toLocaleTimeString("pt-BR")}
+  else{el.className="vivo-pill ruim";b.className="bola fora";$("vivo-t").textContent="SEM RESPOSTA DO SERVIDOR"}}
+
+function chip(id,estado,texto){$(id).querySelector(".bola").className="bola "+estado;$(id+"-t").textContent=texto}
+function desenhar(){
+  $("versao").textContent="v"+E.versao;
+  const sel=$("rodada-sel"),atual=E.rodada?E.rodada.nome:"";
+  if(sel.options.length!==E.rodadas.length||sel.dataset.v!==E.rodadas.join()){sel.innerHTML=E.rodadas.map(r=>`<option value="${esc(r)}">Rodada de ${esc(nomeRodada(r))}</option>`).join("")||"<option>sem rodada</option>";sel.dataset.v=E.rodadas.join()}
+  sel.value=atual;
+  chip("c-repo",E.repositorio_existe?"ok":"pausa",E.repositorio_existe?(E.commit_clone?E.commit_clone.slice(0,8):"pasta sem Git"):"ainda não baixado");
+  const R=E.rodada;
+  chip("c-banco",R&&R.banco==="lido"?"ok":"pausa",R&&R.banco==="lido"?"lida":"ausente");
+  chip("c-chave",E.chave_api?"ok":"fora",E.chave_api?"definida":"ausente");
+  const f=$("faixa");let msg="";
+  if(!E.chave_api)msg="A variável ANTHROPIC_API_KEY não está definida nesta máquina. O inventário roda sem ela; o cartógrafo precisa dela.";
+  else if(R&&R.clone_andou)msg="O clone andou desde esta rodada (commit "+(E.commit_clone||"").slice(0,8)+"). Atualize e inventarie de novo antes do cartógrafo, para as provas apontarem para o código de agora.";
+  f.className=msg?"faixa amarela":"faixa";f.textContent=msg;
+
+  $("r-titulo").textContent=R?"Rodada de "+new Date(R.gerado_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"Nenhuma rodada ainda";
+  $("r-commit").textContent=R?("commit "+(R.commit||"?").slice(0,8)):"sem rodada";
+  const T=E.tarefa;$("r-tarefa").innerHTML=T?`<span class="bola rodando"></span> ${esc(T.nome)}${T.detalhe?" · "+esc(T.detalhe):""} · ${relogio(E.agora-T.inicio)}`:"";
+  $("b-inv").disabled=!!T;$("b-cart").disabled=!!T||!R||!E.chave_api;
+  const temFicha=R&&R.cobertura.com_ficha>0;
+  $("b-aud").disabled=!!T||!temFicha||!E.chave_api;$("b-rast").disabled=!!T||!temFicha||!E.chave_api;
+  const C=R&&R.cartografo;
+  $("b-parar").style.display=T&&/^(cartógrafo|auditor|rastreador)/.test(T.nome)?"":"none";
+  if(T)$("b-parar").textContent="Parar o "+T.nome.split(" ")[0];
+  passos(R,T,C);cartografo(C,T);cobertura(R);avisos(R);feed();proximo(R,T,C);fimDeTarefa(T);divergencias(R);fluxos(R);vzIniciar(R);
+  if(R&&(!objetos.length||objetos._rodada!==R.nome||(C&&C.situacao==="rodando")||T))carregarObjetos(R.nome);
+}
+let tarefaAntes=null,avisoTimer=null;
+function fimDeTarefa(T){
+  const nome=T?T.nome:null;
+  if(nome&&nome!==tarefaAntes)mostrarAviso("Começou: "+nome+". Acompanhe no cartão da rodada.","");
+  if(!nome&&tarefaAntes){const ult=E.eventos[E.eventos.length-1];mostrarAviso("Terminou: "+(ult?ult.texto:tarefaAntes),ult&&ult.tipo==="feita"?"ok":"ruim")}
+  tarefaAntes=nome;
+}
+function mostrarAviso(t,cl){const a=$("aviso-fim");a.textContent=t;a.className="aviso-fim ver "+cl;clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>a.className="aviso-fim "+cl,9000)}
+function proximo(R,T,C){
+  const el=$("proximo"),b=$("prox-b");let t="",acao=null,rot="Próximo passo";el.className="proximo";
+  if(T){el.className="proximo rodando";rot="Rodando agora";
+    const P=T.nome.startsWith("cartógrafo")?C:T.nome.startsWith("auditor")?(R&&R.auditor):T.nome.startsWith("rastreador")?(R&&R.rastreador):null;
+    t=P?`<b>${esc(T.nome)}</b>: ${fmt(P.feitos+P.falhas)} de ${fmt(P.total)} feitos, ${usd(P.custo_usd)} gastos até agora${T.atual?" · "+esc(T.atual):""}${T.detalhe?" · "+esc(T.detalhe):""}. Pode deixar a janela aberta ou fechada; o Uncle continua.`
+      :`<b>${esc(T.nome)}</b>${T.detalhe?": "+esc(T.detalhe):""}. Costuma levar poucos segundos.`}
+  else if(!E.chave_api)t="Falta a variável <b>ANTHROPIC_API_KEY</b> no Windows. O inventário funciona sem ela; o cartógrafo não.";
+  else if(!R){t="Ainda não há rodada. Clique em <b>Atualizar e inventariar</b>: baixa o Trilo e monta o mapa, sem IA e sem custo.";acao=["Atualizar e inventariar","b-inv"]}
+  else if(R.clone_andou){t="O Trilo mudou desde esta rodada. Clique em <b>Atualizar e inventariar</b> antes do cartógrafo.";acao=["Atualizar e inventariar","b-inv"]}
+  else if(!C&&R.cobertura.com_ficha>0&&R.cobertura.com_ficha<R.cobertura.obrigatorios){t=`${fmt(R.cobertura.com_ficha)} fichas herdadas da rodada anterior; faltam <b>${fmt(R.cobertura.obrigatorios-R.cobertura.com_ficha)}</b>, as peças que mudaram. Rode o cartógrafo para elas (Tudo em lote sai pela metade do preço).`;acao=["Rodar o cartógrafo","b-cart"]}
+  else if(!C){t="Mapa pronto, sem fichas ainda. Rode a <b>amostra de 12</b> no cartógrafo para conferir a qualidade antes de rodar tudo (cerca de US$ 0,60).";acao=["Rodar o cartógrafo","b-cart"]}
+  else if(C.situacao==="rodando"&&C.modo==="lote"){rot="Esperando";t=`O lote está na Anthropic (${esc(C.lote_situacao||"enviado")}). Pode fechar e desligar; ao abrir de novo, o Uncle recolhe as fichas.`}
+  else if(C.falhas>0){t=`A última leva teve <b>${fmt(C.falhas)} falha${C.falhas>1?"s":""}</b> (veja em Acontecimentos). Rodar o cartógrafo de novo refaz só o que ficou sem ficha.`;acao=["Rodar de novo","b-cart"]}
+  else if(R.cobertura.com_ficha<R.cobertura.obrigatorios){t=`${fmt(R.cobertura.com_ficha)} de ${fmt(R.cobertura.obrigatorios)} fichas prontas. Confira algumas no <b>Mapa</b> (filtro Com ficha) e, se estiverem boas, rode <b>Tudo em lote</b>, pela metade do preço.`;acao=["Rodar o cartógrafo","b-cart"]}
+  else{const A=R.auditoria,F=R.fluxos||[],feitos=F.filter(f=>f.feito).length;
+    if(!feitos){t=`Todas as fichas estão prontas. Rastreie <b>um fluxo</b> primeiro (sugiro <b>Mensagem do lead até a resposta da Júlia</b>): ele mostra o caminho de ponta a ponta e onde as fichas erram.`;acao=["Rastrear fluxos","b-rast"]}
+    else if(!A.auditadas){t=`${feitos} fluxo${feitos>1?"s":""} rastreado${feitos>1?"s":""}. Agora rode a <b>amostra de 20</b> do auditor para medir quanto as fichas acertam antes de auditar tudo.`;acao=["Rodar o auditor","b-aud"]}
+    else if(A.auditadas<A.fichas){t=`${fmt(A.auditadas)} de ${fmt(A.fichas)} fichas auditadas; ${fmt(A.fichas_com_divergencia)} com divergência. Se o padrão das divergências fizer sentido, audite o resto em lote, pela metade do preço.`;acao=["Rodar o auditor","b-aud"]}
+    else if(feitos<F.length){t=`Fichas todas auditadas. Faltam ${F.length-feitos} fluxo${F.length-feitos>1?"s":""} para rastrear.`;acao=["Rastrear fluxos","b-rast"]}
+    else t="Mapa completo: fichas, auditoria e fluxos. As divergências e os pontos de falha estão nos cartões abaixo.";}
+  $("prox-r").textContent=rot;$("prox-t").innerHTML=t;
+  if(acao&&!$(acao[1]).disabled){b.style.display="";b.textContent=acao[0];b.onclick=()=>$(acao[1]).click()}else b.style.display="none";
+}
+function nomeRodada(r){const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d)(\d\d)(\d\d)/.exec(r);if(!m)return r;return new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}
+function relogio(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+"h":"")+String(m).padStart(h?2:1,"0")+"min"+String(x).padStart(2,"0")+"s"}
+function passos(R,T,C){
+  const cob=R?R.cobertura:null,inv=!!R,rodandoInv=T&&T.nome.startsWith("atualizar"),rodandoCart=T&&T.nome.startsWith("cartógrafo");
+  const L=[
+    ["Inventário",rodandoInv?"agora":inv?"feito":"",inv?`${fmt(Object.values(R.contagem).reduce((a,b)=>a+b,0))} objetos, ${fmt(R.arestas)} ligações`:"lista tudo sem IA"],
+    ["Cobertura",inv?(cob.fecha?"feito":"agora"):"",inv?`${cob.percentual}% das fichas obrigatórias`:"compara inventário e fichas"],
+    ["Cartógrafo",rodandoCart?"agora":C&&C.situacao==="concluido"&&cob&&cob.com_ficha>=cob.obrigatorios?"feito":C?"agora":"",C?`${fmt(C.feitos)} de ${fmt(C.total)} na última leva`:"escreve a ficha de cada objeto"],
+    (()=>{const A=R&&R.auditoria,ag=T&&T.nome.startsWith("auditor");return["Auditor",ag?"agora":A&&A.auditadas&&A.auditadas>=A.fichas?"feito":A&&A.auditadas?"agora":"",A&&A.auditadas?`${fmt(A.auditadas)} de ${fmt(A.fichas)} fichas auditadas`:"confere cada afirmação"]})(),
+    (()=>{const F=(R&&R.fluxos)||[],n=F.filter(f=>f.feito).length,ag=T&&T.nome.startsWith("rastreador");return["Rastreador",ag?"agora":F.length&&n>=F.length?"feito":n?"agora":"",n?`${n} de ${F.length} fluxos rastreados`:"segue os fluxos de ponta a ponta"]})()];
+  $("passos").innerHTML=L.map(([n,s,sub])=>`<div class="passo ${s}"><div class="topo-p"><span class="bola ${s==="feito"?"ok":s==="agora"?"rodando":""}"></span>${n}</div><div class="sub">${esc(sub)}</div></div>`).join("");
+}
+function passeAtivo(R,T){
+  if(!R)return[null,"cartografo"];
+  const nome=T?T.nome:"";
+  if(nome.startsWith("auditor"))return[R.auditor,"auditor"];
+  if(nome.startsWith("rastreador"))return[R.rastreador,"rastreador"];
+  if(nome.startsWith("cartógrafo"))return[R.cartografo,"cartografo"];
+  const l=[[R.cartografo,"cartografo"],[R.auditor,"auditor"],[R.rastreador,"rastreador"]].filter(x=>x[0]);
+  l.sort((a,b)=>String(b[0].inicio).localeCompare(String(a[0].inicio)));
+  return l[0]||[null,"cartografo"];
+}
+function cartografo(C0,T){
+  const el=$("cart"),[C,qual]=passeAtivo(E.rodada,T),rotulo={cartografo:"Cartógrafo",auditor:"Auditor",rastreador:"Rastreador"}[qual];
+  const unid={cartografo:"fichas",auditor:"fichas auditadas",rastreador:"fluxos"}[qual];
+  if(!C){el.innerHTML=`<div class="cinza" style="font-size:13px">O cartógrafo ainda não rodou nesta rodada. Comece por uma amostra de 12 objetos para conferir a qualidade das fichas antes de rodar tudo.</div>`;return}
+  let pct=C.total?Math.round(100*(C.feitos+C.falhas)/C.total):0;const nome=(E.modelos[C.modelo]||C.modelo);
+  if(qual==="rastreador"&&C.passo_atual&&C.total)pct=Math.round(100*(C.feitos+C.falhas+Math.min(C.passo_atual/25,0.95))/C.total);
+  const lote=C.modo==="lote"?`<div class="caixa"><div class="rot">Lote na Anthropic</div><div class="n1" style="font-size:18px">${esc(C.lote_situacao||"enviando")}</div></div>`:"";
+  el.innerHTML=`<div class="cab" style="margin-bottom:6px"><span class="rot">${rotulo} · ${esc(nome)} · ${qual==="rastreador"?"com ferramentas":C.modo==="lote"?"lote, metade do preço":"direto"}</span><span class="esp"></span>
+    <span class="etq ${C.situacao==="concluido"?"verde":C.situacao==="rodando"?"amarela":"cinza2"}">${esc(C.situacao)}</span></div>
+    <div class="titulo"><span>${fmt(C.feitos)}</span> de ${fmt(C.total)} ${unid}</div>
+    <div class="barra"><i style="width:${pct}%"></i></div>
+    <div class="grade g4">
+      <div class="caixa"><div class="rot">Custo real</div><div class="n1">${usd(C.custo_usd)}</div><div class="cinza" style="font-size:12px">teto ${usd(C.teto_usd)}</div></div>
+      <div class="caixa"><div class="rot">Tokens</div><div class="n1">${fmt(Math.round((C.tokens_entrada+C.tokens_saida)/1000))} mil</div><div class="cinza" style="font-size:12px">${fmt(C.tokens_entrada)} lidos, ${fmt(C.tokens_saida)} escritos</div></div>
+      ${qual==="rastreador"?`<div class="caixa"><div class="rot">Passo do fluxo</div><div class="n1">${C.passo_atual?fmt(C.passo_atual):"-"}</div><div class="cinza" style="font-size:12px">${C.passo_atual?"de até "+fmt(C.passo_max||40):"falhas: "+fmt(C.falhas)}</div></div>`
+        :`<div class="caixa"><div class="rot">Prova a conferir</div><div class="n1">${fmt(C.com_prova_ruim)}</div><div class="cinza" style="font-size:12px">falhas: ${fmt(C.falhas)}</div></div>`}
+      ${lote||`<div class="caixa"><div class="rot">Começou</div><div class="n1" style="font-size:18px">${new Date(C.inicio).toLocaleTimeString("pt-BR",{timeStyle:"short"})}</div></div>`}
+    </div>${C.fluxo_atual?`<div class="atual">Rastreando agora: <b style="color:var(--agora)">${esc(C.fluxo_atual)}</b>${C.tokens_cache_lidos?` <span class="cinza">(${fmt(Math.round(C.tokens_cache_lidos/1000))} mil tokens lidos do cache, a 10% do preço)</span>`:""}</div>`
+      :T&&T.atual?`<div class="atual">Lendo agora: <b style="color:var(--agora)">${esc(T.atual)}</b></div>`:""}`;
+}
+function cobertura(R){
+  if(!R){$("tipos").innerHTML="";return}
+  const c=R.cobertura,pct=c.percentual;
+  $("anel").style.strokeDashoffset=351.9*(1-pct/100);$("anel-t").textContent=Math.round(pct)+"%";
+  $("cob-n").textContent=`${fmt(c.com_ficha)} de ${fmt(c.obrigatorios)}`;const comFoto=R.banco==="lido";$("cob-esp-r").textContent=comFoto?"Citados sem definição":"Esperando a foto do banco";$("cob-esp").textContent=fmt(comFoto?c.sem_definicao:c.esperando_banco);
+  $("cob-fecha").className="etq "+(c.fecha?"verde":"amarela");$("cob-fecha").textContent=c.fecha?"rodada fechada":"rodada aberta";
+  $("cob-pq").textContent=c.fecha?"Todo objeto obrigatório tem ficha e a foto do banco foi lida.":"Não fecha porque: "+c.por_que_nao_fecha.join("; ")+".";
+  const linhas=Object.entries(c.por_tipo).map(([t,x])=>{const tot=(x.com_ficha||0)+(x.sem_ficha||0)+(x.mecanica||0)+(x.esperando_banco||0)+(x.sem_definicao||0);return[t,x,tot]}).sort((a,b)=>b[2]-a[2]);
+  $("tipos").innerHTML=linhas.map(([t,x,tot])=>{const w=v=>(100*(v||0)/tot)+"%",bom=(x.com_ficha||0)-(x.prova_ruim||0);
+    return `<div class="tl"><span class="nome" title="${esc(t)}">${esc(NOMES[t]||t)}</span><span class="pilha"><i style="width:${w(bom)};background:var(--feito)"></i><i style="width:${w(x.prova_ruim)};background:var(--falha)"></i><i style="width:${w(x.sem_ficha)};background:#475569"></i><i style="width:${w(x.mecanica)};background:#334155;opacity:.6"></i><i style="width:${w(x.esperando_banco)};background:var(--espera)"></i><i style="width:${w(x.sem_definicao)};background:var(--pausa)"></i></span><span class="num">${fmt(tot)}</span></div>`}).join("");
+}
+function avisos(R){
+  if(!R){$("avisos").innerHTML="";return}
+  const g={};R.avisos.forEach(a=>(g[a.tipo]=g[a.tipo]||[]).push(a));
+  const N={chamada_para_funcao_inexistente:"Chamada para função do servidor que não existe",import_sem_arquivo:"Import que não acha o arquivo",catalogo_do_banco_ausente:"Foto do banco ausente",
+    pasta_de_funcao_sem_index:"Pasta de função sem index.ts",modulo_compartilhado_sem_import:"Módulo do servidor que ninguém importa",referencia_sem_objeto_no_banco:"Citado no código e ausente no banco",banco_chama_funcao_do_servidor_inexistente:"O banco chama função do servidor que não existe",
+    funcao_chamada_so_pelo_banco:"Função do servidor chamada só pelo banco (rotina ou pg_net)",funcao_sem_chamador_no_codigo_nem_no_banco:"Função do servidor sem chamador no código nem no banco"};
+  let h=Object.entries(g).map(([t,l])=>`<div class="aviso"><b>${esc(N[t]||t)}</b> <span class="cinza">(${l.length})</span><div class="cinza" style="margin-top:4px">${l.slice(0,6).map(a=>`<code>${esc(a.alvo)}</code>`).join(" ")}${l.length>6?" …":""}</div></div>`).join("");
+  if(R.sem_chamador.length)h+=`<div class="aviso"><b>Função do servidor sem chamador no código</b> <span class="cinza">(${R.sem_chamador.length}; sem a foto do banco, webhook ou rotina do banco ainda podem chamá-las)</span><div class="cinza" style="margin-top:4px">${R.sem_chamador.map(a=>`<code>${esc(a.replace("servidor.",""))}</code>`).join(" ")}</div></div>`;
+  $("avisos").innerHTML=h||`<div class="vazio">Nenhum aviso.</div>`;
+  $("av-n").textContent=fmt(Object.values(R.contagem_avisos||{}).reduce((a,b)=>a+b,0));
+}
+function feed(){
+  const ev=E.eventos.slice().reverse();
+  if(ev.length===eventosVistos&&$("feed").children.length)return;eventosVistos=ev.length;
+  $("feed").innerHTML=ev.map(e=>`<div class="ev"><time>${new Date(e.t*1000).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</time><span class="tipo ${esc(e.tipo)}">${{feita:"feito",aviso:"aviso",falha:"falha",outro:"info"}[e.tipo]||esc(e.tipo)}</span><span>${esc(e.texto)}</span></div>`).join("")||`<div class="vazio">Nada aconteceu ainda.</div>`;
+}
+
+function divergencias(R){
+  const A=R&&R.auditoria;
+  if(!A||!A.auditadas){$("dv-etq").textContent="sem auditoria";$("dv-etq").className="etq cinza2";$("dv-grade").innerHTML="";$("dv-cont").textContent="";
+    $("dv-lista").innerHTML=`<div class="vazio">O auditor ainda não rodou nesta rodada. Ele confere cada afirmação das fichas contra o código e aponta o que está errado.</div>`;return}
+  $("dv-etq").textContent=`${fmt(A.auditadas)} de ${fmt(A.fichas)} auditadas`;$("dv-etq").className="etq "+(A.auditadas>=A.fichas?"verde":"amarela");
+  const v=A.vereditos,tot=Object.values(v).reduce((a,b)=>a+b,0)||1;
+  $("dv-grade").innerHTML=`<div class="caixa"><div class="rot">Itens confirmados</div><div class="n1">${Math.round(100*v.confirmado/tot)}%</div><div class="cinza" style="font-size:12px">${fmt(v.confirmado)} de ${fmt(tot)}</div></div>
+    <div class="caixa"><div class="rot">Corrigidos</div><div class="n1">${fmt(v.corrigido)}</div></div>
+    <div class="caixa"><div class="rot">Sem prova ou falsos</div><div class="n1">${fmt(v.sem_prova+v.falso)}</div><div class="cinza" style="font-size:12px">${fmt(v.falso)} falsos</div></div>
+    <div class="caixa"><div class="rot">Estado errado</div><div class="n1">${fmt(A.estados_divergentes)}</div><div class="cinza" style="font-size:12px">${A.resolvidas_pela_conferencia_de_uso?fmt(A.resolvidas_pela_conferencia_de_uso)+" resolvidas pela conferência de uso · ":""}${fmt(A.fichas_com_divergencia)} fichas com divergência</div></div>`;
+  $("dv-cont").textContent=A.desatualizadas?`${fmt(A.desatualizadas)} auditorias de fichas que mudaram`:"";
+  const U=R.uso,chave=R.nome+"|"+A.auditadas+"|"+A.total_divergencias+"|"+(U?U.gerado_em:"");
+  if(divCache&&divCache.k===chave)return;
+  const usoTxt=u=>`<div class="ver-aud u-${esc(u.estado)}"><b>Conferência de uso: ${esc((ESTADOS[u.estado]||[u.estado])[0])}</b> · ${esc(u.motivo)}</div>`;
+  let cab="";
+  if(U&&U.resumo){const m=U.resumo;
+    cab=`<div class="uso-cab"><b>Conferência de uso</b> (sem IA, ${new Date(U.gerado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}): das ${fmt(m.desconhecidas)} fichas que a auditoria deixou desconhecidas, ${fmt(m.ligado)} voltaram a ligado e ${fmt(m.sem_uso)} ficaram sem uso; ${fmt(m.desconhecido)} continuam desconhecidas.${U.arquivos_diferentes?` ${fmt(U.arquivos_diferentes)} arquivos do clone mudaram depois do inventário e ficaram de fora.`:""}</div>`;
+    if((U.para_olhar||[]).length)cab+=`<div class="uso-cab"><b>Onde o código discorda da auditoria</b> (${fmt(U.para_olhar.length)}; o estado não muda, é só para olhar)</div>`
+      +U.para_olhar.map(x=>`<div class="div" data-id="${esc(x.id)}"><span class="etq amarela">para olhar</span> <b>${esc(x.id)}</b> <span class="cinza">auditoria: ${esc((ESTADOS[x.estado]||[x.estado])[0])} · código: ${esc(x.codigo==="sem_uso"?"sem uso":"usado")}</span><div>${esc(x.motivo)}</div></div>`).join("")
+      +`<div class="uso-cab"><b>Divergências</b> (as de estado primeiro)</div>`}
+  api("/api/divergencias?rodada="+encodeURIComponent(R.nome)).then(d=>{divCache={k:chave};
+    $("dv-lista").innerHTML=cab+(d.divergencias.map(x=>{const[n,cl]=VERED[x.veredito]||[x.veredito,"cinza2"];
+      return `<div class="div" data-id="${esc(x.id)}"><span class="etq ${cl}">${esc(n)}</span>${x.resolvida?' <span class="etq verde">resolvida</span>':""} <b>${esc(x.id)}</b> <span class="cinza">${esc(x.onde)}</span>
+        ${x.original?`<div><s>${esc(x.original)}</s></div>`:""}<div>${esc(x.texto)}</div><div class="meta"><code>${esc(x.prova)}</code></div>${x.uso?usoTxt(x.uso):""}</div>`}).join("")
+      +(d.total_divergencias>d.divergencias.length?`<div class="vazio">Mostrando ${fmt(d.divergencias.length)} de ${fmt(d.total_divergencias)}; as do estado e as falsas vêm primeiro, e as resolvidas pela conferência de uso logo depois das abertas.</div>`:"")
+      ||`<div class="vazio">Nenhuma divergência: o auditor confirmou tudo que leu.</div>`)}).catch(()=>{});
+}
+$("dv-lista").addEventListener("click",e=>{const d=e.target.closest(".div");if(d)abrir(d.dataset.id)});
+function fluxos(R){
+  const F=(R&&R.fluxos)||[];$("fx-etq").textContent=`${F.filter(f=>f.feito).length} de ${F.length}`;
+  $("fx-lista").innerHTML=F.map(f=>`<div class="fx" data-id="${esc(f.id)}"><span><b>${esc(f.titulo)}</b>${f.feito?`<div class="cinza" style="font-size:12px;margin-top:3px">${fmt(f.passos)} passos, ${fmt(f.pontos_de_falha)} pontos de falha, ${fmt(f.divergencias)} divergências com as fichas, ${usd(f.custo_usd)}${f.prova_ok?"":' <span class="ruim-p">prova a conferir</span>'}</div>`:""}</span>
+    <span class="etq ${f.feito?(f.pontos_de_falha?"amarela":"verde"):"cinza2"}">${f.feito?(f.pontos_de_falha?f.pontos_de_falha+" falhas":"sem falha"):"não rastreado"}</span></div>`).join("")||`<div class="vazio">Nenhum fluxo definido no arquivo do sistema.</div>`;
+}
+$("fx-lista").addEventListener("click",e=>{const d=e.target.closest(".fx");if(!d)return;const f=(E.rodada.fluxos||[]).find(x=>x.id===d.dataset.id);if(!f||!f.feito)return;vzIrFluxo(f.id)});
+async function relatorioFluxo(id){const f=(E.rodada.fluxos||[]).find(x=>x.id===id);if(!f||!f.feito)return;
+  const r=await api(`/api/fluxo?rodada=${encodeURIComponent(E.rodada.nome)}&id=${encodeURIComponent(f.id)}`),x=r.relatorio,ruins=new Set(r.conferencia_mecanica.provas_ruins);
+  const prova=p=>`<code>${esc(p)}</code> ${ruins.has(p)?'<span class="ruim-p">prova não confere</span>':'<span class="ok-p">confere</span>'}`;
+  let h=`<div><h4>Pergunta</h4><div class="cinza">${esc(r.pergunta)}</div></div><div><h4>Resumo</h4><div>${esc(x.resumo)}</div></div>`;
+  if(x.pontos_de_falha.length)h+=`<div><h4>Pontos de falha</h4>${x.pontos_de_falha.map(p=>`<div class="afirma"><b>${esc(p.onde)}</b>: ${esc(p.o_que)}<div>${esc(p.efeito_no_lead)}</div><div class="meta"><span class="etq ${p.rotulo==="fato"?"verde":"amarela"}">${p.rotulo==="fato"?"fato":"inferência"}</span>${prova(p.prova)}</div></div>`).join("")}</div>`;
+  h+=`<div><h4>Caminho</h4>${x.passos.map(p=>`<div class="afirma"><b>${p.ordem}.</b> <a class="link" data-id="${esc(p.peca)}" style="color:var(--marca2);cursor:pointer">${esc(p.peca)}</a>: ${esc(p.o_que_acontece)}<div class="meta">${prova(p.prova)}</div></div>`).join("")}</div>`;
+  if(x.divergencias_com_fichas.length)h+=`<div><h4>Onde as fichas erraram</h4>${x.divergencias_com_fichas.map(p=>`<div class="afirma"><b>${esc(p.peca)}</b><div><s>${esc(p.a_ficha_diz)}</s></div><div>${esc(p.o_codigo_mostra)}</div><div class="meta">${prova(p.prova)}</div></div>`).join("")}</div>`;
+  if(x.duvidas.length)h+=`<div><h4>Dúvidas</h4>${x.duvidas.map(d=>`<div class="afirma">${esc(d)}</div>`).join("")}</div>`;
+  h+=`<div class="fraco" style="font-size:12px">${esc(E.modelos[r.modelo]||r.modelo)}, ${r.passos_usados} passos, ${usd(r.custo_usd)}, em ${new Date(r.escrito_em).toLocaleString("pt-BR")}.</div>`;
+  $("g-titulo").textContent="Fluxo: "+r.titulo;$("g-corpo").innerHTML=h;$("gaveta").classList.add("aberta")}
+
+let carregando=false;
+async function carregarObjetos(nome){
+  if(carregando)return;carregando=true;
+  try{const l=await api("/api/objetos?rodada="+encodeURIComponent(nome));objetos=l;objetos._rodada=nome;
+    const tipos=[...new Set(l.map(o=>o.tipo))].sort(),s=$("f-tipo"),v=s.value;
+    s.innerHTML=`<option value="">Todos os tipos</option>`+tipos.map(t=>`<option value="${esc(t)}">${esc(NOMES[t]||t)}</option>`).join("");s.value=v;lista()}
+  finally{carregando=false}
+}
+function lista(){
+  const b=$("busca").value.trim().toLowerCase(),t=$("f-tipo").value,c=$("f-classe").value;
+  const l=objetos.filter(o=>(!b||o.id.toLowerCase().includes(b))&&(!t||o.tipo===t)&&(!c||(c.startsWith("e:")?o.estado===c.slice(2):c==="prova"?o.prova_ok===false:c==="auditada"?o.auditada:c==="divergente"?o.divergencias>0:o.classe===c)))
+    .sort((a,x)=>(x.entra+x.sai)-(a.entra+a.sai));
+  const citados=objetos.filter(o=>o.classe==="esperando_banco").length;$("m-cont").textContent=`${fmt(l.length)} de ${fmt(objetos.length)} objetos`+(citados?` (${fmt(citados)} só citados no código, ${E.rodada&&E.rodada.banco==="lido"?"sem definição no banco":"à espera da foto do banco"})`:"");
+  $("lista").innerHTML=l.slice(0,400).map(o=>{const m=o.estado||o.classe,[n,cl]=o.estado?ESTADOS[o.estado]:[CLASSES[o.classe],"cinza2"];
+    return `<div class="obj" data-id="${esc(o.id)}"><span class="marcador m-${esc(m)}"></span><span class="id"><span class="fraco">${esc(o.tipo)}.</span><b>${esc(o.id.slice(o.tipo.length+1))}</b></span><span><span class="etq ${cl}" title="${esc({ficha:"estado da ficha",auditoria:"estado da auditoria",uso:"estado da conferência de uso"}[o.estado_fonte]||"")}">${esc(n)}</span>${o.prova_ok===false?' <span class="etq vermelha" title="prova a conferir">!</span>':""}${o.divergencias>0?` <span class="etq amarela" title="divergências do auditor">${o.divergencias}</span>`:""}</span><span class="n">${fmt(o.entra)}</span><span class="n">${fmt(o.sai)}</span></div>`}).join("")
+    +(l.length>400?`<div class="vazio">Mostrando 400; refine a busca.</div>`:"")+(l.length?"":`<div class="vazio">Nada com esses filtros.</div>`);
+}
+$("lista").addEventListener("click",e=>{const d=e.target.closest(".obj");if(d&&d.dataset.id)abrir(d.dataset.id)});
+["busca","f-tipo","f-classe"].forEach(i=>$(i).addEventListener("input",lista));
+
+async function abrir(id){
+  const d=await api(`/api/objeto?rodada=${encodeURIComponent(E.rodada.nome)}&id=${encodeURIComponent(id)}`);
+  $("g-titulo").textContent=id;
+  const F=d.ficha,o=d.objeto,ruins=new Set(F?F.conferencia_mecanica.provas_ruins:[]);
+  const prova=p=>`<code>${esc(p)}</code> ${ruins.has(p)?'<span class="ruim-p">prova não confere</span>':'<span class="ok-p">confere</span>'}`;
+  const doBanco=o.origem==="catalogo_do_banco"&&!(o.arquivos||[]).length;
+  let h=doBanco?`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Origem</div><b>Foto do banco</b></div><div class="caixa"><div class="rot">${o.tipo==="tabela"?"Linhas na tabela":o.tipo==="funcao_banco"?"Roda como":o.tipo==="rotina"?"Horário":"Estado"}</div><b>${o.tipo==="tabela"?fmt(o.linhas_no_banco):o.tipo==="funcao_banco"?((o.dados||{}).security_definer?"dono (definer)":(o.dados||{}).sobrecargas?"várias versões":"quem chama"):o.tipo==="rotina"?esc((o.dados||{}).schedule||"-"):esc((o.dados&&o.dados.estado)||"-")}</b></div></div>`
+    :`<div class="grade g3"><div class="caixa"><div class="rot">Tipo</div><b>${esc(NOMES[o.tipo]||o.tipo)}</b></div><div class="caixa"><div class="rot">Linhas</div><b>${fmt(o.linhas)}</b></div><div class="caixa"><div class="rot">Arquivos</div><b>${fmt((o.arquivos||[]).length)}</b></div></div>`;
+  const AU=d.auditoria&&!d.auditoria.desatualizada?d.auditoria:null,V={};
+  if(AU)AU.auditoria.itens.forEach(it=>V[it.secao+" "+it.indice]=it);
+  const ver=(sec,i)=>{const it=V[sec+" "+i];if(!it)return AU?'<div class="ver-aud sem_prova">o auditor não julgou este item</div>':"";const[n]=VERED[it.veredito];
+    return `<div class="ver-aud ${it.veredito}"><b>Auditor: ${n}</b>${it.correcao?" · "+esc(it.correcao):""} <code>${esc(it.prova)}</code></div>`};
+  if(F){const f=F.ficha,[n,cl]=ESTADOS[f.estado.valor];
+    h+=`<div><h4>O que faz</h4><div>${esc(f.faz)}</div></div>
+      <div><h4>Estado</h4><span class="etq ${cl}">${n}</span> ${esc(f.estado.motivo)}<div class="afirma" style="border:0">${prova(f.estado.prova)}</div>
+      ${AU?`<div class="ver-aud ${AU.auditoria.estado.veredito}"><b>Auditor: ${VERED[AU.auditoria.estado.veredito][0]}</b>${AU.auditoria.estado.veredito!=="confirmado"?" · deveria ser "+esc((ESTADOS[AU.auditoria.estado.valor_correto]||[AU.auditoria.estado.valor_correto])[0]):""} · ${esc(AU.auditoria.estado.motivo)} <code>${esc(AU.auditoria.estado.prova)}</code></div>`:""}
+      ${d.uso?`<div class="ver-aud u-${esc(d.uso.estado)}"><b>Conferência de uso, sem IA: ${esc((ESTADOS[d.uso.estado]||[d.uso.estado])[0])}</b> · ${esc(d.uso.motivo)}${d.uso.prova?` <code>${esc(d.uso.prova)}</code>`:""}${(d.uso.caminho||[]).length>1?`<div class="meta" style="margin-top:4px">Caminho: ${d.uso.caminho.map(c=>`<a data-id="${esc(c)}" class="link">${esc(c.slice(c.indexOf(".")+1))}</a>`).join(" → ")}</div>`:""}</div>`:""}</div>`;
+    if(f.e_disparado_por.length)h+=`<div><h4>É acionado por</h4>${f.e_disparado_por.map((x,i)=>`<div class="afirma"><a data-id="${esc(x.origem)}" class="link">${esc(x.origem)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div>${ver("e_disparado_por",i)}</div>`).join("")}</div>`;
+    if(f.dispara.length)h+=`<div><h4>Aciona</h4>${f.dispara.map((x,i)=>`<div class="afirma"><a data-id="${esc(x.alvo)}" class="link">${esc(x.alvo)}</a>: ${esc(x.como)}<div class="meta">${prova(x.prova)}</div>${ver("dispara",i)}</div>`).join("")}</div>`;
+    if(f.riscos.length)h+=`<div><h4>Riscos</h4>${f.riscos.map((x,i)=>`<div class="afirma"><b>${esc(x.risco)}</b> ${esc(x.efeito)}<div class="meta">${prova(x.prova)}</div>${ver("riscos",i)}</div>`).join("")}</div>`;
+    h+=`<div><h4>Afirmações e provas</h4>${f.afirmacoes.map((x,i)=>`<div class="afirma">${esc(x.texto)}<div class="meta"><span class="etq ${x.rotulo==="fato"?"verde":"amarela"}">${x.rotulo==="fato"?"fato":"inferência"}</span>${prova(x.prova)}</div>${ver("afirmacoes",i)}</div>`).join("")}</div>`;
+    if(f.duvidas.length)h+=`<div><h4>Dúvidas do cartógrafo</h4>${f.duvidas.map(x=>`<div class="afirma">${esc(x)}</div>`).join("")}</div>`;
+    if(F.conferencia_mecanica.ids_desconhecidos.length)h+=`<div><h4>IDs que não existem no inventário</h4>${F.conferencia_mecanica.ids_desconhecidos.map(x=>`<code>${esc(x)}</code>`).join(" ")}</div>`;
+    if(AU&&AU.auditoria.faltou.length)h+=`<div><h4>O que o auditor diz que faltou</h4>${AU.auditoria.faltou.map(x=>`<div class="afirma">${esc(x.texto)}<div class="meta"><code>${esc(x.prova)}</code></div></div>`).join("")}</div>`;
+    if(d.auditoria&&d.auditoria.desatualizada)h+=`<div class="cinza">Há uma auditoria de uma versão anterior desta ficha; ela não vale mais.</div>`;
+    if(AU)h+=`<div class="fraco" style="font-size:12px">Auditada por ${esc(E.modelos[AU.modelo]||AU.modelo)} em ${new Date(AU.escrita_em).toLocaleString("pt-BR")}${AU.herdada_de?", herdada da rodada "+esc(AU.herdada_de):""}.</div>`;
+    h+=`<div class="fraco" style="font-size:12px">Ficha escrita por ${esc(E.modelos[F.modelo]||F.modelo)} em ${new Date(F.escrita_em).toLocaleString("pt-BR")}; ${fmt(F.uso.input_tokens)} tokens lidos e ${fmt(F.uso.output_tokens)} escritos.</div>`;
+  }else h+=`<div class="cinza">${o.origem==="referenciado_no_codigo"?"Citado no código, mas a definição só vem com a foto do banco.":"Ainda sem ficha da IA nesta rodada."}</div>`;
+  if(d.avisos.length)h+=`<div><h4>Avisos mecânicos</h4>${d.avisos.map(a=>`<div class="afirma">${esc(a.tipo)}<div class="meta">${esc(a.prova||(a.provas||[]).join(", ")||a.nota||"")}</div></div>`).join("")}</div>`;
+  const lig=(l,campo)=>{const g={};l.forEach(a=>{const k=a[campo]+"|"+a.tipo;(g[k]=g[k]||[]).push(a.prova)});return Object.entries(g).map(([k,p])=>{const[i,t]=k.split("|");return `<div class="lig"><span class="cinza">${esc(t)}</span><span><a data-id="${esc(i)}" class="link">${esc(i)}</a> <span class="fraco">${esc(p.slice(0,3).join(", "))}${p.length>3?" +"+(p.length-3):""}</span></span></div>`}).join("")};
+  h+=`<div><h4>Chegam aqui (${fmt(d.entra.length)})</h4>${lig(d.entra,"de")||'<div class="cinza">Ninguém no código.</div>'}</div><div><h4>Saem daqui (${fmt(d.sai.length)})</h4>${lig(d.sai,"para")||'<div class="cinza">Nada.</div>'}</div>`;
+  if(doBanco){const dd=o.dados||{},def=dd.definicao||(dd.sobrecargas?dd.sobrecargas.map(x=>x.definicao).join("\n\n"):"")||JSON.stringify(dd,null,1);
+    h+=`<div><h4>Definição na foto do banco</h4><pre style="white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--fundo2);border-radius:10px;padding:12px;max-height:420px;overflow:auto;color:#B6C2CF">${esc(def.slice(0,20000))}${def.length>20000?"\n[…]":""}</pre></div>`}
+  else h+=`<div><h4>Arquivos</h4>${(o.arquivos||[]).map(a=>`<div class="lig"><span class="cinza">${fmt(a.linhas)} linhas</span><code>${esc(a.caminho)}</code></div>`).join("")||'<div class="cinza">Nenhum.</div>'}</div>`;
+  $("g-corpo").innerHTML=h;$("gaveta").classList.add("aberta");
+}
+$("g-corpo").addEventListener("click",e=>{const a=e.target.closest("a.link");if(a&&objetos.some(o=>o.id===a.dataset.id))abrir(a.dataset.id)});
+$("g-fechar").onclick=()=>$("gaveta").classList.remove("aberta");
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("gaveta").classList.remove("aberta")});
+
+$("rodada-sel").onchange=e=>{rodadaSel=e.target.value;objetos=[];atualizar()};
+$("b-inv").onclick=async()=>{try{await post("/api/inventario");rodadaSel="";atualizar()}catch(e){alerta(e)}};
+$("b-parar").onclick=async()=>{await post("/api/parar");atualizar()};
+$("b-desligar").onclick=async()=>{if(!confirm("Desligar o Uncle? Um lote já enviado continua na Anthropic e é recolhido quando o Uncle abrir de novo."))return;await post("/api/desligar");};
+function alerta(e){const el=$("faixa");el.className="faixa amarela";el.textContent=e.message||e}
+
+// diálogo do cartógrafo
+function selOpcao(grupo,v){[...$(grupo).children].forEach(c=>c.classList.toggle("sel",c.dataset.v===v))}
+$("o-quanto").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;quanto=o.dataset.v;selOpcao("o-quanto",quanto);prever()};
+$("o-modelo").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;modelo=o.dataset.v;selOpcao("o-modelo",modelo);prever()};
+function abrirPasse(p){passe=p;const P=PASSES[p];$("dc-titulo").textContent=P.titulo;$("dc-texto").textContent=P.texto;$("dc-am").textContent="Amostra de "+P.amostra;
+  quanto="amostra";selOpcao("o-quanto","amostra");parte="";selOpcao("o-parte","");$("dc-parte-bloco").style.display=p==="auditor"?"":"none";abrirDialogo()}
+$("o-parte").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;parte=o.dataset.v;selOpcao("o-parte",parte);prever()};
+$("b-cart").onclick=()=>abrirPasse("cartografo");
+$("b-aud").onclick=()=>abrirPasse("auditor");
+async function abrirDialogo(){
+  modelo=modelo||E.modelo_padrao;
+  $("o-modelo").innerHTML=Object.entries(E.modelos).map(([m,n])=>`<div class="opcao${m===modelo?" sel":""}" data-v="${esc(m)}"><b>${esc(n)}</b><span>${m.includes("haiku")?"o mais barato, fichas mais simples":m.includes("sonnet")?"o equilíbrio recomendado":"o mais caprichado e o mais caro"}</span></div>`).join("");
+  $("d-erro").textContent="";$("d-cart").showModal();estimativas={};prever();
+};
+async function prever(){
+  const am=quanto==="amostra"?PASSES[passe].amostra:0,pt=passe==="auditor"?parte:"",k=passe+am+pt;$("previsto").textContent="Calculando…";$("d-ok").disabled=true;
+  try{estimativas[k]=estimativas[k]||await api(PASSES[passe].estimar+"?rodada="+encodeURIComponent(E.rodada.nome)+(am?"&amostra="+am:"")+(pt?"&parte="+pt:""));
+    const pp=estimativas[k].por_parte;if(pp){$("pt-tudo").textContent=fmt(estimativas[k].pendentes)+" fichas sem auditoria";$("pt-backend").textContent=fmt(pp.backend)+" fichas: servidor, banco, rotinas e código compartilhado";$("pt-frontend").textContent=fmt(pp.frontend)+" fichas: telas, componentes, hooks e bibliotecas"}
+    const e=estimativas[k],modo=quanto==="lote"?"lote":"direto",v=e.por_modelo[modelo][modo];
+    $("previsto").innerHTML=`<span class="cinza">${fmt(e.objetos)} objetos · ${fmt(Math.round(e.tokens_entrada/1000))} mil tokens lidos · estimativa</span><br><b>${usd(v)}</b> <span class="cinza">com ${esc(e.por_modelo[modelo].nome)}, ${modo==="lote"?"em lote":"direto"}</span>`;
+    const t=$("teto");if(!t.value||Number(t.value)<v)t.value=Math.max(0.5,Math.ceil(v*1.2*2)/2);
+    $("d-ok").disabled=!e.objetos;$("previsto").dataset.v=v;
+  }catch(e){$("previsto").textContent="";$("d-erro").textContent=e.message}
+}
+$("d-cancelar").onclick=()=>$("d-cart").close();
+$("d-ok").onclick=async()=>{
+  const teto=Number($("teto").value),v=Number($("previsto").dataset.v||0);
+  if(!(teto>=v)){$("d-erro").textContent=`O teto precisa cobrir a estimativa de ${usd(v)}.`;return}
+  try{await post(PASSES[passe].rodar,{rodada:E.rodada.nome,modelo,modo:quanto==="lote"?"lote":"direto",amostra:quanto==="amostra"?PASSES[passe].amostra:null,parte:passe==="auditor"&&parte?parte:null,teto_usd:teto});$("d-cart").close();atualizar()}
+  catch(e){$("d-erro").textContent=e.message}
+};
+$("b-rast").onclick=()=>{
+  modeloRs=modeloRs||E.modelo_padrao;const F=E.rodada.fluxos||[],primeiro=F.find(f=>!f.feito)||F[0];
+  $("rs-fluxos").innerHTML=F.map(f=>`<label><input type="checkbox" value="${esc(f.id)}"${primeiro&&f.id===primeiro.id?" checked":""}><span>${esc(f.titulo)}${f.feito?' <span class="cinza">(já rastreado; roda de novo)</span>':""}</span></label>`).join("");
+  $("rs-modelo").innerHTML=Object.entries(E.modelos).map(([m,n])=>`<div class="opcao${m===modeloRs?" sel":""}" data-v="${esc(m)}"><b>${esc(n)}</b><span>${m.includes("haiku")?"barato, se perde em fluxo longo":m.includes("sonnet")?"o equilíbrio recomendado":"o mais caprichado e o mais caro"}</span></div>`).join("");
+  $("rs-erro").textContent="";$("d-rast").showModal();preverRs()};
+const fluxosEscolhidos=()=>[...$("rs-fluxos").querySelectorAll("input:checked")].map(i=>i.value);
+$("rs-fluxos").onchange=preverRs;
+$("rs-modelo").onclick=e=>{const o=e.target.closest(".opcao");if(!o)return;modeloRs=o.dataset.v;selOpcao("rs-modelo",modeloRs);preverRs()};
+async function preverRs(){
+  const fl=fluxosEscolhidos();$("rs-ok").disabled=!fl.length;if(!fl.length){$("rs-previsto").textContent="Escolha ao menos um fluxo.";return}
+  try{const e=await api("/api/estimar_rastreador?fluxos="+encodeURIComponent(fl.join(","))),v=e.por_modelo[modeloRs];
+    $("rs-previsto").innerHTML=`<span class="cinza">${fl.length} fluxo${fl.length>1?"s":""} · faixa estimada, depende de quanto código cada um pede para abrir</span><br><b>${usd(v.baixo)} a ${usd(v.alto)}</b> <span class="cinza">com ${esc(v.nome)}</span>`;
+    const t=$("rs-teto");if(!t.value||Number(t.value)<v.baixo)t.value=Math.max(1,Math.ceil(v.alto*2)/2);$("rs-previsto").dataset.v=v.baixo}
+  catch(e){$("rs-erro").textContent=e.message}
+}
+$("rs-cancelar").onclick=()=>$("d-rast").close();
+$("rs-ok").onclick=async()=>{const teto=Number($("rs-teto").value);
+  try{await post("/api/rastreador",{rodada:E.rodada.nome,modelo:modeloRs,fluxos:fluxosEscolhidos(),teto_usd:teto});$("d-rast").close();atualizar()}
+  catch(e){$("rs-erro").textContent=e.message}};
+$("b-repo").onclick=()=>{$("repo-c").value=E.repositorio;$("r-erro").textContent="";$("d-repo").showModal()};
+$("r-cancelar").onclick=()=>$("d-repo").close();
+$("r-ok").onclick=async()=>{try{await post("/api/repositorio",{caminho:$("repo-c").value});$("d-repo").close();atualizar()}catch(e){$("r-erro").textContent=e.message}};
+
+
+/* ---------------- visões (0.3.0): fluxos em BPMN e mapa mental ---------------- */
+const COR={ligado:"#34D399",desligado:"#FB923C",quebrado:"#F87171",sem_uso:"#94A3B8",desconhecido:"#60A5FA"};
+const corEstado=e=>COR[e]||"#475569";
+const enc=encodeURIComponent;
+const cortar=(s,n)=>(s=String(s||"")).length>n?s.slice(0,n-1)+"…":s;
+const quebrar=(s,n,max)=>{const p=String(s||"").split(/\s+/),o=[];let a="";for(const w of p){if((a+" "+w).trim().length<=n)a=(a+" "+w).trim();else{if(a)o.push(a);a=w;if(o.length===max)break}}if(o.length<max&&a)o.push(a);return o.slice(0,max)};
+const nomeTipo=t=>NOMES[t]||t;
+const VZ={modo:"fluxo",rodada:null,lista:[],fluxoId:null,F:null,abertas:new Set(),sel:null,k:1,x:20,y:20,
+  sis:null,sisAbertos:new Set(["sistema"]),limites:{},peca:null,arv:null,selPeca:null,testes:false,caminho:new Set(),cache:{}};
+const vzSvg=$("vz-svg"),vzG=$("vz-g"),vzG2=$("vz-g2");
+function vzAplicar(){vzG.setAttribute("transform",`translate(${VZ.x},${VZ.y}) scale(${VZ.k})`);
+  /* cabeçalhos das raias: acompanham o zoom e o movimento vertical, mas ficam presos na borda esquerda */
+  vzG2.setAttribute("transform",`translate(${Math.max(0,VZ.x)},${VZ.y}) scale(${VZ.k})`)}
+function vzZoom(f,mx,my){const r=vzSvg.getBoundingClientRect();mx=mx??r.width/2;my=my??r.height/2;const k=Math.min(2.5,Math.max(.12,VZ.k*f));VZ.x=mx-(mx-VZ.x)*k/VZ.k;VZ.y=my-(my-VZ.y)*k/VZ.k;VZ.k=k;vzAplicar()}
+vzSvg.addEventListener("wheel",e=>{e.preventDefault();const r=vzSvg.getBoundingClientRect();vzZoom(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+let vzArrasto=null,vzMoveu=false;
+vzSvg.addEventListener("pointerdown",e=>{vzMoveu=false;vzArrasto={x:e.clientX,y:e.clientY,ox:VZ.x,oy:VZ.y}});
+vzSvg.addEventListener("pointermove",e=>{if(!vzArrasto)return;const dx=e.clientX-vzArrasto.x,dy=e.clientY-vzArrasto.y;if(!vzMoveu&&Math.hypot(dx,dy)<4)return;
+  if(!vzMoveu){vzMoveu=true;vzSvg.setPointerCapture(e.pointerId);vzSvg.classList.add("arrastando")}VZ.x=vzArrasto.ox+dx;VZ.y=vzArrasto.oy+dy;vzAplicar()});
+vzSvg.addEventListener("pointerup",()=>{vzArrasto=null;vzSvg.classList.remove("arrastando")});
+function vzAjustar(foco,legivel){const b=vzG.getBBox(),r=vzSvg.getBoundingClientRect();if(!b.width||!r.width)return;
+  if(foco){VZ.k=Math.min(1.1,Math.max(.85,VZ.k));const esq=VZ.modo==="fluxo"?LBL*VZ.k:0;VZ.x=(r.width+esq)/2-foco.x*VZ.k;VZ.y=r.height/2-foco.y*VZ.k;return vzAplicar()}
+  if(legivel==="origem"){const k=Math.max(.55,Math.min(1,(r.width-40)/b.width,(r.height-40)/b.height));VZ.k=k;
+    VZ.x=b.width*k>r.width-40?16-b.x*k:(r.width-b.width*k)/2-b.x*k;VZ.y=Math.max(16,(r.height-b.height*k)/2)-b.y*k;return vzAplicar()}
+  if(legivel){const k=Math.max(.5,Math.min(.95,(r.height-30)/b.height));if(b.width*k>r.width){VZ.k=k;VZ.x=12-b.x*k;VZ.y=Math.max(12,(r.height-b.height*k)/2)-b.y*k;return vzAplicar()}}
+  const k=Math.max(.12,Math.min(1.1,(r.width-40)/b.width,(r.height-40)/b.height));VZ.k=k;
+  VZ.x=(r.width-b.width*k)/2-b.x*k;VZ.y=Math.max(20,(r.height-b.height*k)/2)-b.y*k;vzAplicar()}
+$("vz-ajustar").onclick=()=>vzAjustar();$("vz-mais").onclick=()=>vzZoom(1.25);$("vz-menos").onclick=()=>vzZoom(1/1.25);
+$("vz-abas").onclick=e=>{const b=e.target.closest("button");if(!b)return;vzModo(b.dataset.v)};
+function vzModo(m){VZ.modo=m;[...$("vz-abas").children].forEach(c=>c.classList.toggle("sel",c.dataset.v===m));
+  $("vz-fluxo").style.display=$("vz-bpmn").style.display=m==="fluxo"?"":"none";
+  if(m==="fluxo"){vzDesenharFluxo();vzAjustar(null,true);vzLadoFluxo()}else if(VZ.peca)vzDesenharPeca(true);else vzSistema()}
+$("vz-fluxo").onchange=()=>vzCarregarFluxo($("vz-fluxo").value);
+$("vz-bpmn").onclick=()=>{if(VZ.fluxoId)location.href=`/api/visao/fluxo.bpmn?rodada=${enc(VZ.rodada)}&id=${enc(VZ.fluxoId)}`};
+
+async function vzIniciar(R){
+  if(!R||VZ.rodada===R.nome)return;VZ.rodada=R.nome;VZ.cache={};VZ.sis=null;VZ.peca=null;VZ.arv=null;
+  try{VZ.lista=await api("/api/visao/fluxos?rodada="+enc(R.nome))}catch(e){VZ.lista=[]}
+  $("vz-fluxo").innerHTML=VZ.lista.map(f=>`<option value="${esc(f.id)}">${esc(f.titulo)} · ${f.falhas} falhas</option>`).join("")||"<option>nenhum fluxo rastreado</option>";
+  const pri=VZ.lista.slice().sort((a,b)=>b.falhas-a.falhas)[0];
+  if(pri){$("vz-fluxo").value=pri.id;await vzCarregarFluxo(pri.id)}else{vzModo("mapa")}
+}
+async function vzCarregarFluxo(id,sel){
+  VZ.fluxoId=id;VZ.abertas=new Set();VZ.sel=sel||null;$("vz-fluxo").value=id;
+  try{VZ.F=await api(`/api/visao/fluxo?rodada=${enc(VZ.rodada)}&id=${enc(id)}`)}catch(e){$("vz-lado").innerHTML=`<div class="cinza">${esc(e.message)}</div>`;return}
+  if(VZ.modo!=="fluxo")vzModo("fluxo");else{vzDesenharFluxo();vzAjustar(null,true);VZ.sel?vzLadoSel():vzLadoFluxo()}
+}
+function vzIrFluxo(id,falha){$("visoes").scrollIntoView({behavior:"smooth",block:"start"});
+  const F=VZ.F;if(F&&F.id===id&&VZ.modo==="fluxo"){if(falha!=null)vzSelFalha(falha);else{VZ.sel=null;vzDesenharFluxo();vzLadoFluxo()}return}
+  vzCarregarFluxo(id,falha!=null?{falha:falha}:null).then(()=>{if(falha!=null)vzSelFalha(falha)})}
+
+/* ---- fluxo ---- */
+const LBL=240,COLW=210,TW=172,TH=86,LANEH=150,ITEM=24,MAXITENS=14;
+function vzLayoutFluxo(F){
+  const extra=F.raias.map(()=>0);
+  F.tarefas.forEach(t=>{if(VZ.abertas.has(t.ordem))extra[t.raia]=Math.max(extra[t.raia],34+Math.min(t.aciona.length,MAXITENS)*ITEM+(t.aciona_total>MAXITENS?ITEM:0))});
+  let y=0;const raias=F.raias.map((r,i)=>{const o={y,h:LANEH+extra[i]};y+=o.h;return o});
+  const pos={};F.tarefas.forEach(t=>pos[t.ordem]={x:LBL+(t.coluna+1)*COLW+(COLW-TW)/2,y:raias[t.raia].y+32,w:TW,h:TH});
+  const n=F.tarefas.length,t0=F.tarefas[0],tn=F.tarefas[n-1];
+  return{raias,pos,W:LBL+(n+2)*COLW,H:y,ini:t0&&{x:LBL+COLW/2,y:raias[t0.raia].y+32+TH/2},fim:tn&&{x:LBL+(n+1)*COLW+COLW/2,y:raias[tn.raia].y+32+TH/2}}}
+const vzOrdemSel=()=>{if(!VZ.sel||!VZ.F)return null;if(VZ.sel.ordem!=null)return VZ.sel.ordem;const f=VZ.F.falhas.find(x=>x.indice===VZ.sel.falha);return f?f.passo:null};
+function vzLinha(a,b,dim){const ax=a.x+(a.w||0),ay=a.y+(a.h||0)/2,bx=b.x,by=b.y+(b.h||0)/2,mx=(ax+bx)/2;
+  const d=Math.abs(ay-by)<1?`M${ax} ${ay}L${bx-2} ${by}`:`M${ax} ${ay}L${mx} ${ay}L${mx} ${by}L${bx-2} ${by}`;
+  return `<path class="vz-fluxo${dim?" vz-dim":""}" d="${d}" marker-end="url(#vz-seta)"/>`}
+function vzDesenharFluxo(){
+  const F=VZ.F;if(!F){vzG.innerHTML=vzG2.innerHTML="";return}
+  const L=vzLayoutFluxo(F),so=vzOrdemSel();let h="";
+  $("vz-barra").innerHTML=`<span><b style="color:var(--texto)">${esc(F.titulo)}</b> · ${F.tarefas.length} passos · ${F.falhas.length} pontos de falha${F.falhas_soltas.length?` (${F.falhas_soltas.length} sem passo certo, listadas ao lado)`:""}</span>
+    ${so!=null?`<a id="vz-limpar">mostrar o fluxo inteiro</a>`:""}
+    <span class="vz-leg"><span><i style="background:${COR.ligado}"></i>ligado</span><span><i style="background:${COR.desconhecido}"></i>desconhecido</span><span><i style="background:${COR.sem_uso}"></i>sem uso</span><span><i style="background:#3B1517;border:1.5px solid #F87171"></i>falha</span></span>`;
+  let cab="";
+  F.raias.forEach((r,i)=>{const ra=L.raias[i],nf=F.falhas.filter(f=>f.passo!=null&&r.passos.includes(f.passo)).length;
+    h+=`<rect class="vz-raia" x="0" y="${ra.y}" width="${L.W}" height="${ra.h}"/>`;
+    cab+=`<g data-a="raia" data-id="${esc(r.id)}" class="vz-clic"><rect class="vz-raia-cab" x="0" y="${ra.y}" width="${LBL-16}" height="${ra.h}"/><title>${esc(r.id)}</title>
+      <circle cx="20" cy="${ra.y+26}" r="5" fill="${corEstado(r.estado)}"/><text class="vz-tipo" x="32" y="${ra.y+30}">${esc(nomeTipo(r.tipo))}</text>
+      ${quebrar(r.nome,26,3).map((l,j)=>`<text class="vz-nome" x="14" y="${ra.y+54+j*18}">${esc(l)}</text>`).join("")}
+      ${nf?`<text class="vz-nf" x="14" y="${ra.y+ra.h-16}">${nf} ponto${nf>1?"s":""} de falha</text>`:""}</g>`});
+  vzG2.innerHTML=cab;
+  F.tarefas.forEach((t,i)=>{const p=L.pos[t.ordem],q=F.tarefas[i+1]&&L.pos[F.tarefas[i+1].ordem];if(q)h+=vzLinha(p,q,so!=null&&t.ordem>=so)});
+  if(L.ini){const p0=L.pos[F.tarefas[0].ordem],pn=L.pos[F.tarefas[F.tarefas.length-1].ordem];
+    h+=vzLinha({x:L.ini.x+18,y:L.ini.y,w:0,h:0},{x:p0.x,y:p0.y,h:p0.h},false)+vzLinha(pn,{x:L.fim.x-18,y:L.fim.y,h:0},so!=null);
+    h+=`<circle class="vz-evento" cx="${L.ini.x}" cy="${L.ini.y}" r="18"/><text class="vz-tipo" x="${L.ini.x}" y="${L.ini.y+36}" text-anchor="middle">início</text>`;
+    h+=`<circle class="vz-evento fim${so!=null?" vz-dim":""}" cx="${L.fim.x}" cy="${L.fim.y}" r="18"/><text class="vz-tipo${so!=null?" vz-dim":""}" x="${L.fim.x}" y="${L.fim.y+38}" text-anchor="middle">fim</text>`}
+  F.tarefas.forEach(t=>{const p=L.pos[t.ordem],dim=so!=null&&t.ordem>so?" vz-dim":"",sel=VZ.sel&&VZ.sel.ordem===t.ordem,cor=corEstado(F.raias[t.raia].estado);
+    h+=`<g data-a="passo" data-o="${t.ordem}" class="vz-clic${dim}"><title>${esc(t.texto)}</title><rect class="vz-tarefa${sel?" sel":""}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="10"/>
+      <rect x="${p.x}" y="${p.y+10}" width="3" height="${p.h-20}" fill="${cor}"/><text class="vz-ord" x="${p.x+13}" y="${p.y+20}">${t.ordem}</text>
+      ${t.rotulo.map((l,j)=>`<text class="vz-rot" x="${p.x+13}" y="${p.y+40+j*16}">${esc(l)}</text>`).join("")}</g>`;
+    if(t.aciona_total)h+=`<g data-a="expandir" data-o="${t.ordem}" class="vz-clic${dim}"><title>O que esta peça aciona (${t.aciona_total})</title><circle class="vz-mais" cx="${p.x+p.w-15}" cy="${p.y+16}" r="10"/><text class="vz-mais-t" x="${p.x+p.w-15}" y="${p.y+21}" text-anchor="middle">${VZ.abertas.has(t.ordem)?"−":"+"}</text></g>`;
+    t.falhas.slice(0,6).forEach((k,j)=>{const cx=p.x+18+j*25,cy=p.y+p.h,s=VZ.sel&&VZ.sel.falha===k;
+      h+=`<g data-a="falha" data-f="${k}" class="vz-clic${dim}"><title>${esc(F.falhas.find(f=>f.indice===k).o_que)}</title><circle class="vz-falha${s?" sel":""}" cx="${cx}" cy="${cy}" r="11"/><text class="vz-falha-t" x="${cx}" y="${cy+4}" text-anchor="middle">${k+1}</text></g>`});
+    if(t.falhas.length>6)h+=`<text class="vz-nf" x="${p.x+18+6*25}" y="${p.y+p.h+4}">+${t.falhas.length-6}</text>`;
+    if(VZ.abertas.has(t.ordem)){const y0=p.y+p.h+26;h+=`<text class="vz-tipo${dim}" x="${p.x}" y="${y0}">aciona ${t.aciona_total} peça${t.aciona_total>1?"s":""}</text>`;
+      t.aciona.slice(0,MAXITENS).forEach((a,j)=>{const yy=y0+8+j*ITEM;
+        h+=`<g data-a="peca" data-id="${esc(a.id)}" class="vz-clic${dim}"><title>${esc(a.rotulo+" · "+a.id+(a.falhas?" · "+a.falhas+" falha(s) nos fluxos":""))}</title><rect class="vz-item" x="${p.x}" y="${yy}" width="${p.w+24}" height="20" rx="5"/>
+          <circle cx="${p.x+10}" cy="${yy+10}" r="4" fill="${corEstado(a.estado)}"/><text class="vz-item-t" x="${p.x+20}" y="${yy+14}">${esc(cortar(a.nome,24))}</text>${a.falhas?`<circle cx="${p.x+p.w+12}" cy="${yy+10}" r="5" class="vz-falha"/>`:""}</g>`});
+      if(t.aciona_total>MAXITENS)h+=`<text class="vz-tipo${dim}" x="${p.x}" y="${y0+8+MAXITENS*ITEM+14}">mais ${t.aciona_total-MAXITENS} no mapa mental</text>`}});
+  vzG.innerHTML=h;vzAplicar();
+  const lp=$("vz-limpar");if(lp)lp.onclick=()=>{VZ.sel=null;vzDesenharFluxo();vzLadoFluxo()};
+}
+function vzSelPasso(o){VZ.sel={ordem:o};vzDesenharFluxo();vzLadoSel()}
+function vzSelFalha(k){VZ.sel={falha:k};vzDesenharFluxo();vzLadoSel();const f=VZ.F.falhas.find(x=>x.indice===k);if(f&&f.passo!=null){const L=vzLayoutFluxo(VZ.F),p=L.pos[f.passo];vzAjustar({x:p.x+p.w/2,y:p.y+p.h/2})}}
+
+/* ---- código ---- */
+const provaBotoes=locais=>(locais||[]).map(([a,i,f])=>`<button class="vz-prova" data-arq="${esc(a)}" data-ini="${i}" data-fim="${f}">${esc(a.replace(/^supabase\/functions\//,"").replace(/^src\//,""))}:${i}${f>i?"-"+f:""}</button>`).join("");
+async function vzTrecho(btn,ctx){
+  const box=btn.parentElement.querySelector(`.vz-cod-box[data-k="${btn.dataset.arq}:${btn.dataset.ini}"]`);
+  if(box&&!ctx){box.remove();btn.classList.remove("aberta");return}
+  const t=await api(`/api/trecho?rodada=${enc(VZ.rodada)}&arquivo=${enc(btn.dataset.arq)}&ini=${btn.dataset.ini}&fim=${btn.dataset.fim}&contexto=${ctx||6}`).catch(e=>({erro:e.message}));
+  const el=box||document.createElement("div");el.className="vz-cod-box";el.dataset.k=`${btn.dataset.arq}:${btn.dataset.ini}`;
+  el.innerHTML=t.erro?`<div class="cinza">${esc(t.erro)}</div>`:`<div class="vz-cod">${t.linhas.map(([n,l])=>`<div${n>=t.ini&&n<=t.fim?' class="m"':""}><span>${n}</span>${esc(l)||" "}</div>`).join("")}</div>
+    <div class="vz-cod-pe"><span>${esc(t.arquivo)} · linhas ${t.de} a ${t.ate} de ${t.total}</span>${(ctx||6)<40?`<a data-mais="1">mais contexto</a>`:""}${t.mudou?'<span style="color:#FCD34D">o arquivo mudou desde o inventário; as linhas podem ter andado</span>':""}</div>`;
+  if(!box){const ult=[...btn.parentElement.querySelectorAll(".vz-cod-box")].pop();(ult||btn.parentElement.lastElementChild).after(el)}
+  btn.classList.add("aberta");const m=el.querySelector("[data-mais]");if(m)m.onclick=()=>vzTrecho(btn,40);
+  const marcada=el.querySelector(".m");if(marcada){const c=el.querySelector(".vz-cod");c.scrollTop=marcada.offsetTop-c.offsetTop-40}}
+$("vz-lado").addEventListener("click",e=>{
+  const b=e.target.closest(".vz-prova");if(b)return vzTrecho(b);
+  const p=e.target.closest("[data-ir-passo]");if(p)return vzSelPasso(+p.dataset.irPasso);
+  const f=e.target.closest("[data-ir-falha]");if(f&&!f.classList.contains("sel"))return vzSelFalha(+f.dataset.irFalha);
+  const m=e.target.closest("[data-mapa]");if(m)return vzInvestigar(m.dataset.mapa,m.dataset.origem==="1");
+  const x=e.target.closest("[data-ficha]");if(x)return abrir(x.dataset.ficha);
+  const fl=e.target.closest("[data-fluxo]");if(fl)return vzIrFluxo(fl.dataset.fluxo,fl.dataset.f!=null?+fl.dataset.f:null);
+  const c=e.target.closest("[data-centro]");if(c)return vzInvestigar(c.dataset.centro,false);
+  const o=e.target.closest("[data-origem-de]");if(o)return vzAteOrigem();
+  const r=e.target.closest("[data-relatorio]");if(r)return relatorioFluxo(r.dataset.relatorio)});
+
+/* ---- painel lateral do fluxo ---- */
+const falhaCartao=(f,sel)=>`<div class="vz-falha-c${sel?" sel":""}" data-ir-falha="${f.indice}"><b>Falha ${f.indice+1}</b> <span class="etq ${f.rotulo==="fato"?"verde":"amarela"}">${f.rotulo==="fato"?"fato":"inferência"}</span>${f.passo!=null?` <span class="cinza">no passo ${f.passo}</span>`:' <span class="cinza">sem passo certo</span>'}
+  <div style="margin-top:4px">${esc(f.o_que)}</div><div class="ef"><b style="color:var(--apoio)">Efeito no lead:</b> ${esc(f.efeito_no_lead)}</div>${sel?`<div style="margin-top:6px">${provaBotoes(f.locais)}</div>`:""}</div>`;
+function vzLadoFluxo(){const F=VZ.F;if(!F)return;
+  const fs=F.falhas.slice().sort((a,b)=>(a.passo??999)-(b.passo??999));
+  $("vz-lado").innerHTML=`<div><h4>Fluxo</h4><h3>${esc(F.titulo)}</h3><div class="cinza" style="margin-top:6px">${esc(F.pergunta)}</div></div>
+    <div class="bloco"><h4>O que o rastreador viu</h4><div>${esc(F.resumo)}</div></div>
+    <div class="bloco"><h4>Pontos de falha (${F.falhas.length})</h4><div class="cinza" style="font-size:12px">Clique numa falha para ver o código e o caminho desde o início do fluxo.</div>${fs.map(f=>falhaCartao(f,false)).join("")}</div>
+    ${F.divergencias.length?`<div class="bloco"><h4>Onde as fichas erraram</h4>${F.divergencias.map(d=>`<div style="margin-top:6px"><b>${esc(d.peca)}</b><div><s class="fraco">${esc(d.a_ficha_diz)}</s></div><div>${esc(d.o_codigo_mostra)}</div></div>`).join("")}</div>`:""}
+    ${F.duvidas.length?`<div class="bloco"><h4>Dúvidas do rastreador</h4>${F.duvidas.map(d=>`<div style="margin-top:4px">${esc(d)}</div>`).join("")}</div>`:""}
+    <div class="bloco fraco" style="font-size:12px">${esc((E.modelos||{})[F.modelo]||F.modelo||"")} · ${F.escrito_em?new Date(F.escrito_em).toLocaleString("pt-BR"):""} · ${usd(F.custo_usd)} · <a style="color:var(--marca2);cursor:pointer" data-relatorio="${esc(F.id)}">relatório em texto</a></div>`}
+function vzLadoSel(){const F=VZ.F,so=vzOrdemSel();if(!F)return;
+  const fSel=VZ.sel.falha!=null?F.falhas.find(f=>f.indice===VZ.sel.falha):null,t=F.tarefas.find(x=>x.ordem===so);
+  let h="";
+  if(fSel)h+=`<div><h4>Ponto de falha</h4>${falhaCartao(fSel,true)}<div class="cinza" style="font-size:12px;margin-top:6px">${esc(fSel.onde)}</div></div>`;
+  if(t){const r=F.raias[t.raia];
+    h+=`<div class="${fSel?"bloco":""}"><h4>Passo ${t.ordem}${t.papel?" · "+esc(t.papel):""}</h4><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="bola" style="background:${corEstado(r.estado)}"></span><b>${esc(r.nome)}</b><span class="cinza">${esc(nomeTipo(r.tipo))}${r.estado?" · "+esc((ESTADOS[r.estado]||[r.estado])[0]):""}</span></div>
+      <div style="margin-top:8px">${esc(t.texto)}</div><div style="margin-top:6px">${provaBotoes(t.locais)}</div>
+      ${!r.id.startsWith("texto:")?`<div class="acoes" style="margin-top:10px"><button data-mapa="${esc(r.id)}" data-origem="1">Investigar a peça até a origem</button><button data-ficha="${esc(r.id)}">Abrir a ficha</button></div>`:""}</div>`;
+    const outras=t.falhas.filter(k=>!fSel||k!==fSel.indice);
+    if(outras.length)h+=`<div class="bloco"><h4>${fSel?"Outras falhas neste passo":"Falhas neste passo"}</h4>${outras.map(k=>falhaCartao(F.falhas.find(f=>f.indice===k),false)).join("")}</div>`;
+    h+=`<div class="bloco"><h4>Caminho desde o início do fluxo</h4>${F.tarefas.filter(x=>x.ordem<=t.ordem).map(x=>`<div class="vz-passo-l${x.ordem===t.ordem?" at":""}" data-ir-passo="${x.ordem}"><span class="n">${x.ordem}</span><span><span class="cinza">${esc(F.raias[x.raia].nome)}</span> · ${esc(x.titulo)}${x.falhas.length?` <span style="color:#FCA5A5">(${x.falhas.length} falha${x.falhas.length>1?"s":""})</span>`:""}</span></div>`).join("")}</div>`}
+  else if(fSel){h+=`<div class="bloco"><h4>Peças citadas</h4><div class="acoes">${(fSel.objetos||[]).map(o=>`<button data-mapa="${esc(o)}" data-origem="1">${esc(o)}</button>`).join("")||'<span class="cinza">nenhuma peça do inventário</span>'}</div></div>`}
+  h+=`<div class="bloco"><a style="color:var(--marca2);cursor:pointer;font-size:12px" id="vz-voltar">voltar ao resumo do fluxo</a></div>`;
+  $("vz-lado").innerHTML=h;$("vz-voltar").onclick=()=>{VZ.sel=null;vzDesenharFluxo();vzLadoFluxo()};
+  const pb=$("vz-lado").querySelector(".vz-falha-c.sel .vz-prova")||(!fSel&&$("vz-lado").querySelector(".vz-prova"));if(pb)vzTrecho(pb)}
+
+/* ---- mapa mental: sistema ---- */
+const ROW=30,DX=270,DXS=300;
+const largura=t=>Math.min(260,Math.max(60,String(t).length*7.1+36));
+async function vzSistema(){VZ.peca=null;
+  if(!VZ.sis)try{VZ.sis=await api("/api/visao/sistema?rodada="+enc(VZ.rodada))}catch(e){$("vz-lado").innerHTML=`<div class="cinza">${esc(e.message)}</div>`;return}
+  vzDesenharSistema(true);vzLadoSistema()}
+function vzArvoreSis(n,d,ctx){n._d=d;n._x=d*DXS;const aberto=n.filhos&&VZ.sisAbertos.has(n.id);
+  if(!aberto){n._y=ctx.y;ctx.y+=ROW;return}
+  const lim=VZ.limites[n.id]||40,fs=n.raiz?n.filhos.slice():n.filhos.slice().sort((a,b)=>(b.falhas||(b.contagem||{}).falhas||0)-(a.falhas||(a.contagem||{}).falhas||0)||(a.nome>b.nome?1:-1));
+  n._vis=fs.slice(0,lim);if(fs.length>lim)n._vis.push({id:"mais:"+n.id,nome:`mais ${fs.length-lim}…`,_mais:n.id});
+  n._vis.forEach(c=>vzArvoreSis(c,d+1,ctx));n._y=(n._vis[0]._y+n._vis[n._vis.length-1]._y)/2}
+const larguraNo=(n,texto)=>largura(texto)+(n&&n.falhas?22:0);
+function vzNo(n,x,y,{lado="dir",classe="",texto,sub,cor,toggle,acao,dados=""}){
+  const w=larguraNo(n,texto),x0=lado==="esq"?x-w:x;let h=`<g class="mm-no ${classe} vz-clic" data-a="${acao}" ${dados}><title>${esc(n.id||texto)}</title><rect x="${x0}" y="${y-12}" width="${w}" height="24" rx="12"/>`;
+  if(cor)h+=`<circle cx="${x0+13}" cy="${y}" r="4.5" fill="${cor}"/>`;
+  h+=`<text class="mm-t" x="${x0+(cor?24:12)}" y="${y+4.5}">${esc(texto)}</text>`;
+  if(n.falhas)h+=`<circle class="vz-falha" cx="${x0+w-13}" cy="${y}" r="8.5"/><text class="vz-falha-t" x="${x0+w-13}" y="${y+4}" text-anchor="middle">${n.falhas}</text>`;
+  h+="</g>";const fora=toggle?28:8;
+  if(sub)h+=`<text class="mm-c" x="${lado==="esq"?x0-fora:x0+w+fora}" y="${y+4}" ${lado==="esq"?'text-anchor="end"':""}>${esc(sub)}</text>`;
+  if(toggle)h+=`<g class="vz-clic" data-a="${toggle.acao}" ${toggle.dados}><circle class="mm-tg" cx="${lado==="esq"?x0-12:x0+w+12}" cy="${y}" r="9"/><text class="mm-tg-t" x="${lado==="esq"?x0-12:x0+w+12}" y="${y+4.5}" text-anchor="middle">${toggle.aberto?"−":"+"}</text></g>`;
+  return h}
+const curva=(x1,y1,x2,y2,cl)=>{const mx=(x1+x2)/2;return `<path class="mm-aresta ${cl||""}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`};
+function contTexto(c){if(!c)return"";const p=[`${fmt(c.total)}`];if(c.com_falha)p.push(`${fmt(c.com_falha)} com falha`);if(c.sem_uso)p.push(`${fmt(c.sem_uso)} sem uso`);if(c.desconhecido)p.push(`${fmt(c.desconhecido)} desconhecidas`);return p.join(" · ")}
+function vzDesenharSistema(ajustar){const S=VZ.sis;if(!S)return;const ctx={y:0};vzArvoreSis(S,0,ctx);let arestas="",nos="";
+  (function rec(n){const aberto=n._vis&&VZ.sisAbertos.has(n.id);const texto=n.raiz?n.nome:n.nome;const folha=!n.filhos;
+    if(aberto)n._vis.forEach(c=>{arestas+=curva(n._x+larguraNo(n,texto)+(n.filhos?24:0),n._y,c._x,c._y);rec(c)});
+    if(n._mais)nos+=`<g class="mm-no grupo vz-clic" data-a="maisis" data-id="${esc(n._mais)}"><rect x="${n._x}" y="${n._y-12}" width="${largura(n.nome)}" height="24" rx="12"/><text class="mm-c" x="${n._x+12}" y="${n._y+4}">${esc(n.nome)}</text></g>`;
+    else nos+=vzNo(n,n._x,n._y,{classe:folha?"":"grupo",texto:folha?cortar(n.nome,32):texto,sub:folha?"":contTexto(n.contagem),cor:folha?corEstado(n.estado):null,
+      acao:folha?"sispeca":"sistg",dados:`data-id="${esc(n.id)}"`,toggle:folha?null:{acao:"sistg",dados:`data-id="${esc(n.id)}"`,aberto}})})(S);
+  vzG.innerHTML=arestas+nos;vzG2.innerHTML="";vzAplicar();if(ajustar)vzAjustar();
+  $("vz-barra").innerHTML=`<span><b style="color:var(--texto)">Sistema</b> · clique numa camada para abrir; clique numa peça para investigar quem a aciona e o que ela aciona</span>
+    <span class="vz-leg"><span><i style="background:${COR.ligado}"></i>ligado</span><span><i style="background:${COR.desconhecido}"></i>desconhecido</span><span><i style="background:${COR.sem_uso}"></i>sem uso</span><span><i style="background:${COR.quebrado}"></i>quebrado</span><span><i style="background:#475569"></i>sem ficha</span><span><i style="background:#3B1517;border:1.5px solid #F87171"></i>falhas nos fluxos</span></span>`}
+function vzLadoSistema(){const S=VZ.sis;if(!S)return;
+  const top=[];(function rec(n){if(n.filhos)n.filhos.forEach(rec);else if(n.falhas)top.push(n)})(S);top.sort((a,b)=>b.falhas-a.falhas);
+  $("vz-lado").innerHTML=`<div><h4>Mapa mental</h4><h3>${esc(S.nome)}</h3><div class="cinza" style="margin-top:6px">${fmt(S.contagem.total)} peças no mapa, ${fmt(S.contagem.com_falha||0)} delas ligadas a falhas dos fluxos rastreados${Object.keys(S.fora_do_mapa||{}).length?`; fora dele, ${Object.entries(S.fora_do_mapa).map(([t,n])=>fmt(n)+" "+nomeTipo(t).toLowerCase()).join(" e ")}`:""}.</div></div>
+    <div class="bloco"><h4>Peças com mais falhas nos fluxos</h4>${top.slice(0,15).map(n=>`<div class="vz-passo-l" data-centro="${esc(n.id)}"><span class="n" style="color:#FCA5A5">${n.falhas}</span><span><span class="bola" style="background:${corEstado(n.estado)};margin-right:6px"></span>${esc(n.nome)} <span class="cinza">${esc(nomeTipo(n.tipo))}</span></span></div>`).join("")||'<span class="cinza">Nenhum fluxo rastreado ainda.</span>'}</div>
+    ${S.com_uso?"":'<div class="bloco cinza">A conferência de uso ainda não rodou nesta rodada; as ligações por import aparecem todas, usadas ou não.</div>'}`}
+
+/* ---- mapa mental: uma peça, para a origem e para o que ela aciona ---- */
+async function vzViz(id){if(!VZ.cache[id])VZ.cache[id]=api(`/api/visao/peca?rodada=${enc(VZ.rodada)}&id=${enc(id)}`).catch(e=>{delete VZ.cache[id];throw e});return VZ.cache[id]}
+function vzNoPeca(dado,lado,pai){return{id:dado.id,dado,lado,pai,aberto:false,filhos:null,limite:25}}
+const visivel=n=>VZ.testes||!n.dado.teste;
+async function vzInvestigar(id,origem){if(VZ.modo!=="mapa"){VZ.modo="mapa";[...$("vz-abas").children].forEach(c=>c.classList.toggle("sel",c.dataset.v==="mapa"));$("vz-fluxo").style.display=$("vz-bpmn").style.display="none"}
+  $("visoes").scrollIntoView({behavior:"smooth",block:"start"});
+  let v;try{v=await vzViz(id)}catch(e){$("vz-lado").innerHTML=`<div class="cinza">${esc(e.message)}</div>`;return}
+  VZ.peca=id;VZ.selPeca=id;VZ.caminho=new Set();
+  const c={id,dado:v.no,lado:"centro",aberto:true};c.esq=v.entra.map(d=>vzNoPeca(d,"esq",c));c.dir=v.sai.map(d=>vzNoPeca(d,"dir",c));c.limE=25;c.limD=25;VZ.arv=c;
+  if(origem)await vzAteOrigem();else{vzDesenharPeca(true);vzLadoPeca(id)}}
+async function vzAbrirNo(n){if(!n.filhos){const v=await vzViz(n.id);n.filhos=(n.lado==="esq"?v.entra:v.sai).map(d=>vzNoPeca(d,n.lado,n))}n.aberto=!n.aberto}
+function ancestral(n,id){for(let p=n.pai;p;p=p.pai)if(p.id===id)return true;return false}
+async function vzAteOrigem(){const c=VZ.arv;if(!c)return;const v=await vzViz(c.id);VZ.caminho=new Set([c.id]);
+  for(const o of v.origens||[]){const cam=o.caminho.slice().reverse();let atual=c;
+    for(let i=1;i<cam.length;i++){const lista=atual===c?c.esq:atual.filhos;if(!lista)break;let k=lista.findIndex(x=>x.id===cam[i]);if(k<0)break;
+      if(atual===c){if(k>=c.limE)c.limE=k+1}else if(k>=atual.limite)atual.limite=k+1;
+      const prox=lista[k];VZ.caminho.add(prox.id);if(i<cam.length-1){if(!prox.filhos)await vzAbrirNo(prox);else prox.aberto=true}atual=prox}}
+  vzDesenharPeca(false);vzAjustar(null,"origem");vzLadoPeca(VZ.selPeca||c.id)}
+function vzLayoutLado(lista,lim,lado,d,ctx,saida,dono,base){const vis=lista.filter(visivel);const mostrar=vis.slice(0,lim);const x=(lado==="esq"?-1:1)*(base+d*DX);
+  mostrar.forEach(n=>{n._d=d;n._x=x;
+    if(n.aberto&&n.filhos&&!ancestral(n,n.id)){const ys=vzLayoutLado(n.filhos,n.limite,lado,d+1,ctx,saida,n,base);n._y=ys!=null?ys:ctx.y;if(ys==null)ctx.y+=ROW}else{n._y=ctx.y;ctx.y+=ROW}saida.push(n)});
+  if(vis.length>lim){const m={_mais:true,lado,_d:d,_x:x,_y:ctx.y,resto:vis.length-lim,dono};ctx.y+=ROW;saida.push(m);mostrar.push(m)}
+  if(!mostrar.length)return null;return(mostrar[0]._y+mostrar[mostrar.length-1]._y)/2}
+function vzDesenharPeca(ajustar){const c=VZ.arv;if(!c)return;
+  const wc=larguraNo(c.dado,cortar(c.dado.nome,34)),base=wc/2+90;
+  const E1=[],D1=[],ce={y:0},cd={y:0};vzLayoutLado(c.esq,c.limE,"esq",0,ce,E1,c,base);vzLayoutLado(c.dir,c.limD,"dir",0,cd,D1,c,base);
+  const offE=-(ce.y-ROW)/2,offD=-(cd.y-ROW)/2;E1.forEach(n=>n._y+=offE);D1.forEach(n=>n._y+=offD);
+  let arestas="",nos="";
+  const ligar=(n,lado)=>{const p=n.pai;const px=p===c||!p?(lado==="esq"?-wc/2:wc/2):(lado==="esq"?p._x-larguraNo(p.dado,cortar(p.dado.nome,30))-24:p._x+larguraNo(p.dado,cortar(p.dado.nome,30))+24),py=p===c||!p?0:p._y;
+    const nx=lado==="esq"?n._x:n._x;const cam=VZ.caminho.has(n.id)&&(p===c||VZ.caminho.has(p.id));
+    arestas+=curva(lado==="esq"?nx:px,lado==="esq"?n._y:py,lado==="esq"?px:nx,lado==="esq"?py:n._y,(n.dado&&!n.dado.aciona?"fraca ":"")+(cam?"caminho":""))};
+  [...E1.map(n=>[n,"esq"]),...D1.map(n=>[n,"dir"])].forEach(([n,lado])=>{
+    if(n._mais){nos+=`<g class="mm-no grupo vz-clic" data-a="maispeca" data-lado="${lado}" data-k="${n.dono===c?"c":vzChave(n.dono)}"><rect x="${lado==="esq"?n._x-150:n._x}" y="${n._y-12}" width="150" height="24" rx="12"/><text class="mm-c" x="${lado==="esq"?n._x-138:n._x+12}" y="${n._y+4}">mais ${n.resto}…</text></g>`;return}
+    if(!n.pai)return;ligar(n,lado);
+    const d=n.dado,cic=ancestral(n,n.id),tem=lado==="esq"?d.entra:d.sai;
+    nos+=vzNo(d,n._x,n._y,{lado,classe:(VZ.selPeca===n.id?"sel ":"")+(VZ.caminho.has(n.id)?"caminho ":"")+(d.aciona?"":"fraco"),texto:cortar(d.nome,30),
+      sub:(lado==="esq"?"":"")+d.rotulo+(d.uso&&d.uso!=="usa"?` (${d.uso==="so_tipo"?"só o tipo":d.uso==="sem_uso"?"importa sem usar":d.uso})`:"")+(cic?" · já no caminho":""),
+      cor:corEstado(d.estado),acao:"pecasel",dados:`data-id="${esc(n.id)}" data-k="${vzChave(n)}"`,
+      toggle:tem&&!cic?{acao:"pecatg",dados:`data-k="${vzChave(n)}"`,aberto:n.aberto}:null})});
+  nos+=vzNo(c.dado,-wc/2,0,{classe:"centro"+(VZ.selPeca===c.id?" sel":""),texto:cortar(c.dado.nome,34),cor:corEstado(c.dado.estado),acao:"pecasel",dados:`data-id="${esc(c.id)}" data-k="c"`});
+  const topoE=Math.min(-12,...E1.map(n=>n._y)),topoD=Math.min(-12,...D1.map(n=>n._y));
+  if(E1.length)nos+=`<text class="mm-r" x="${-base}" y="${topoE-26}" text-anchor="end">quem aciona esta peça ←</text>`;
+  if(D1.length)nos+=`<text class="mm-r" x="${base}" y="${topoD-26}">→ o que ela aciona</text>`;
+  vzG.innerHTML=arestas+nos;vzG2.innerHTML="";vzAplicar();if(ajustar)vzAjustar();
+  $("vz-barra").innerHTML=`<span><a id="vz-sis">Sistema</a> › <b style="color:var(--texto)">${esc(c.dado.nome)}</b></span><a data-a2="origem" id="vz-orig">mostrar o caminho até a origem</a>
+    <label><input type="checkbox" id="vz-testes"${VZ.testes?" checked":""}> mostrar testes</label>
+    <span class="vz-leg"><span><i style="background:${COR.ligado}"></i>ligado</span><span><i style="background:${COR.desconhecido}"></i>desconhecido</span><span><i style="background:${COR.sem_uso}"></i>sem uso</span><span>linha tracejada: importa sem usar</span><span>linha branca: caminho até a origem</span></span>`;
+  $("vz-sis").onclick=()=>vzSistema();$("vz-orig").onclick=()=>vzAteOrigem();$("vz-testes").onchange=e=>{VZ.testes=e.target.checked;vzDesenharPeca(false)}}
+function vzChave(n){const p=[];for(let x=n;x&&x.lado!=="centro";x=x.pai)p.push(x.lado+":"+x.id);return p.reverse().join(">")}
+function vzAcharNo(k){if(k==="c")return VZ.arv;let atual=VZ.arv;for(const s of k.split(">")){const[lado,...r]=s.split(":"),id=r.join(":");const lista=atual===VZ.arv?(lado==="esq"?atual.esq:atual.dir):atual.filhos;atual=(lista||[]).find(x=>x.id===id);if(!atual)return null}return atual}
+async function vzLadoPeca(id){VZ.selPeca=id;let v;try{v=await vzViz(id)}catch(e){return}
+  const n=v.no,src={ficha:"da ficha",auditoria:"da auditoria",uso:"da conferência de uso"}[v.estado_fonte]||"";
+  const orig=(v.origens||[]).map(o=>`<div style="margin-top:6px"><span class="cinza">${esc(o.origem)}</span><div>${o.caminho.map(x=>`<a data-centro="${esc(x)}">${esc(x.split(".").slice(1).join(".").replace(/^(components|hooks|pages|lib)\//,""))}</a>`).join(" → ")}</div></div>`).join("")||'<span class="cinza">Nenhum caminho até uma origem pelas ligações conhecidas.</span>';
+  $("vz-lado").innerHTML=`<div><h4>${esc(nomeTipo(n.tipo))}</h4><h3>${esc(n.nome)}</h3><div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="bola" style="background:${corEstado(n.estado)}"></span>${n.estado?esc((ESTADOS[n.estado]||[n.estado])[0])+` <span class="cinza">(estado ${src})</span>`:'<span class="cinza">sem ficha</span>'}</div>
+      <div class="cinza" style="margin-top:4px">${fmt(v.entra.length)} acionam esta peça · ${fmt(v.sai.length)} são acionadas por ela</div>
+      <div class="acoes" style="margin-top:10px">${id!==VZ.peca?`<button data-centro="${esc(id)}">Centrar aqui</button>`:""}<button data-origem-de="${esc(id)}">Caminho até a origem</button><button data-ficha="${esc(id)}">Abrir a ficha</button></div></div>
+    ${v.falhas.length?`<div class="bloco"><h4>Falhas nos fluxos (${v.falhas.length})</h4>${v.falhas.map(f=>`<div class="vz-falha-c" data-fluxo="${esc(f.fluxo)}" data-f="${f.indice}"><b>${esc(f.titulo)} · falha ${f.indice+1}</b>${f.passo!=null?` <span class="cinza">passo ${f.passo}</span>`:""}<div style="margin-top:4px">${esc(f.o_que)}</div><div class="ef">${esc(f.efeito)}</div></div>`).join("")}</div>`:""}
+    <div class="bloco vz-orig"><h4>De onde vem (origens)</h4>${orig}</div>`;
+  const bo=$("vz-lado").querySelector("[data-origem-de]");if(bo&&id!==VZ.peca)bo.onclick=async e=>{e.stopPropagation();await vzInvestigar(id,true)}}
+
+/* ---- cliques no desenho ---- */
+vzSvg.addEventListener("click",async e=>{if(vzMoveu)return;const g=e.target.closest("[data-a]");if(!g)return;const a=g.dataset.a;
+  if(a==="passo")return vzSelPasso(+g.dataset.o);
+  if(a==="falha")return vzSelFalha(+g.dataset.f);
+  if(a==="expandir"){const o=+g.dataset.o;VZ.abertas.has(o)?VZ.abertas.delete(o):VZ.abertas.add(o);return vzDesenharFluxo()}
+  if(a==="raia"){const id=g.dataset.id;if(!id.startsWith("texto:"))vzInvestigar(id,true);return}
+  if(a==="peca")return vzInvestigar(g.dataset.id,false);
+  if(a==="sistg"){const id=g.dataset.id;if(id==="sistema")return;VZ.sisAbertos.has(id)?VZ.sisAbertos.delete(id):VZ.sisAbertos.add(id);return vzDesenharSistema(false)}
+  if(a==="maisis"){VZ.limites[g.dataset.id]=(VZ.limites[g.dataset.id]||40)+80;return vzDesenharSistema(false)}
+  if(a==="sispeca")return vzInvestigar(g.dataset.id,false);
+  if(a==="pecasel"){vzLadoPeca(g.dataset.id);VZ.selPeca=g.dataset.id;return vzDesenharPeca(false)}
+  if(a==="pecatg"){const n=vzAcharNo(g.dataset.k);if(n){await vzAbrirNo(n);vzDesenharPeca(false)}return}
+  if(a==="maispeca"){const c=VZ.arv,dono=vzAcharNo(g.dataset.k);if(dono===c){if(g.dataset.lado==="esq")c.limE+=50;else c.limD+=50}else if(dono)dono.limite+=50;return vzDesenharPeca(false)}});
+
+atualizar();setInterval(atualizar,1500);setInterval(vivo,500);
+</script>
+</body>
+</html>
